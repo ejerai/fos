@@ -176,8 +176,8 @@ public partial class OverlayWindow : Window
     public void SetFile(string? path, int count)
     {
         if (path == null) { _centerText.Text = "FOS"; return; }
-        if (count > 1) { _centerText.Text = count + " file"; return; }
-
+        if (count > 1) { _centerText.Text = count + " files"; return; }
+        
         var ext = System.IO.Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
         _centerText.Text = ext.Length > 0 ? ext : "DIR";
     }

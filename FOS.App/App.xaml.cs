@@ -9,6 +9,7 @@ namespace FOS.App;
 
 public partial class App : System.Windows.Application
 {
+    private Mutex? _instanceLock;
     private NotifyIcon? _tray;
     private MouseHook? _hook;
     private OverlayWindow? _overlay;
@@ -27,6 +28,23 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // only one FOS at a time
+        _instanceLock = new Mutex(true, "Local\\FOS.App.SingleInstance", out bool isFirst);
+        if (!isFirst)
+        {
+            _instanceLock.Dispose();
+            _instanceLock = null;
+            Shutdown();
+            return;
+        }
+
+        // log only the error type, never paths
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Log("Unhandled error: " + args.Exception.GetType().Name);
+            args.Handled = true;
+        };
+
         _registry.Register(new CompressImageAction(() => _settings.TargetPercent));
         _registry.Register(new CompressOfficeAction(() => _settings.TargetPercent));
         _registry.Register(new ConvertImageAction("png"));
@@ -37,8 +55,8 @@ public partial class App : System.Windows.Application
         _registry.Register(new OpenFolderAction());
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Pengaturan", null, (_, _) => OpenSettings(false));
-        menu.Items.Add("Keluar", null, (_, _) => ExitApp());
+        menu.Items.Add("Settings", null, (_, _) => OpenSettings(false));
+        menu.Items.Add("Exit", null, (_, _) => ExitApp());
 
         _tray = new NotifyIcon
         {
@@ -54,7 +72,7 @@ public partial class App : System.Windows.Application
 
         _hook = new MouseHook();
 
-        // alt + klik hanya di explorer atau di dalam lingkaran fos
+        // alt + click only in Explorer or inside the FOS ring
         _hook.AltClickFilter = (x, y) =>
             (_overlay is { IsVisible: true } && _overlay.ContainsScreenPoint(x, y))
             || ExplorerSelection.IsExplorerAt(x, y);
@@ -69,7 +87,7 @@ public partial class App : System.Windows.Application
         _hook.AltClick += (x, y) => Dispatcher.InvokeAsync(() => OnAltClick(x, y));
         _hook.Start();
 
-        // tutup lingkaran kalau explorer tidak lagi aktif
+        // close the ring when Explorer loses focus
         _focusWatch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _focusWatch.Tick += (_, _) =>
         {
@@ -100,7 +118,7 @@ public partial class App : System.Windows.Application
         _settingsWindow.Show();
     }
 
-    // klik file di dalam pilihan banyak: pakai bacaan awal
+    // click on a file inside a multi-selection: use the early read
     private static string[] Choose(string[] early, string[] late)
     {
         if (late.Length == 0) return early;
@@ -116,7 +134,7 @@ public partial class App : System.Windows.Application
         _overlay?.HideOverlay();
         var target = ExplorerSelection.GetRootWindowAt(x, y);
 
-        // bacaan awal, sebelum explorer menciutkan pilihan
+        // early read, before Explorer collapses the selection
         var earlyTask = _reader.ReadAsync(target);
 
         _targetWindow = IntPtr.Zero;
@@ -134,9 +152,9 @@ public partial class App : System.Windows.Application
 
         var paths = Choose(early.Paths, late.Paths);
 
-        // log hanya jumlah dan waktu
-        Log($"Alt+Klik di {x},{y}: bacaan awal {early.Paths.Length} item ({early.Ms} ms), " +
-            $"bacaan akhir {late.Paths.Length} item ({late.Ms} ms), dipakai {paths.Length}");
+        // log counts and timings only
+        Log($"Alt+Click at {x},{y}: early read {early.Paths.Length} items ({early.Ms} ms), " +
+            $"late read {late.Paths.Length} items ({late.Ms} ms), used {paths.Length}");
 
         if (paths.Length == 0)
         {
@@ -157,17 +175,23 @@ public partial class App : System.Windows.Application
 
         var action = _currentActions[index];
         var paths = _currentPaths;
-        Log($"Aksi dijalankan: {action.Label} ({paths.Count} item)");
+        Log($"Action run: {action.Label} ({paths.Count} items)");
 
         try
         {
-            var result = await action.RunAsync(paths);
+            var run = action.RunAsync(paths);
+
+            // slow actions get a short "working" notice
+            if (await Task.WhenAny(run, Task.Delay(800)) != run)
+                _tray?.ShowBalloonTip(1000, "FOS", "Working…", ToolTipIcon.Info);
+
+            var result = await run;
             _tray?.ShowBalloonTip(1500, "FOS", result.Message,
                 result.Success ? ToolTipIcon.Info : ToolTipIcon.Warning);
         }
         catch (Exception ex)
         {
-            _tray?.ShowBalloonTip(2000, "FOS", "Gagal: " + ex.Message, ToolTipIcon.Error);
+            _tray?.ShowBalloonTip(2000, "FOS", "Failed: " + ex.Message, ToolTipIcon.Error);
         }
     }
 
@@ -196,6 +220,14 @@ public partial class App : System.Windows.Application
     {
         _hook?.Dispose();
         _tray?.Dispose();
+
+        if (_instanceLock != null)
+        {
+            try { _instanceLock.ReleaseMutex(); }
+            catch (ApplicationException) { /* not the owner */ }
+            _instanceLock.Dispose();
+        }
+
         base.OnExit(e);
     }
 }

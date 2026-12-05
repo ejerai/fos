@@ -14,7 +14,7 @@ public sealed class CompressImageAction : IFileAction
         _targetPercent = targetPercent;
     }
 
-    public string Label => "Kompres";
+    public string Label => "Compress";
 
     public bool CanHandle(IReadOnlyList<string> paths) =>
         paths.Count > 0 && paths.All(p => Extensions.Contains(Path.GetExtension(p)));
@@ -34,7 +34,7 @@ public sealed class CompressImageAction : IFileAction
             }
             catch (Exception ex)
             {
-                return new ActionResult(false, "Gagal: " + ex.Message);
+                return new ActionResult(false, "Failed: " + ex.Message);
             }
         }
 
@@ -45,8 +45,8 @@ public sealed class CompressImageAction : IFileAction
         {
             return new ActionResult(false,
                 paths.Count == 1
-                    ? "Sudah cukup kecil, tidak ada yang dihemat"
-                    : "Semua gambar sudah cukup kecil, tidak ada yang dihemat");
+                    ? "Already small enough, nothing saved"
+                    : "All images are already small enough, nothing saved");
         }
 
         string sizes = CompressReport.Sizes(saved.Sum(o => o.Before), saved.Sum(o => o.After), target);
@@ -54,8 +54,8 @@ public sealed class CompressImageAction : IFileAction
         if (paths.Count == 1)
             return new ActionResult(true, $"{saved[0].Name} ({sizes})");
 
-        string tail = skipped > 0 ? $", {skipped} dilewati" : "";
-        return new ActionResult(true, $"{saved.Count} gambar dikompres ({sizes}){tail}");
+        string tail = skipped > 0 ? $", {skipped} skipped" : "";
+        return new ActionResult(true, $"{saved.Count} images compressed ({sizes}){tail}");
     }
 
     private static Outcome CompressOne(string path, int target)
@@ -80,7 +80,7 @@ public sealed class CompressImageAction : IFileAction
 
         var result = DataAt(best);
 
-        // hemat kurang dari 5% dibuang
+        // savings under 5% are discarded
         if (result == null || result.Length > original.Length * (1 - MinSavingRatio))
             return new Outcome(false, original.Length, original.Length, Path.GetFileName(path));
 

@@ -16,13 +16,13 @@ public sealed class ConvertImageAction : IFileAction
 
     public string Label => _target switch
     {
-        "png" => "Ke PNG",
-        "jpg" => "Ke JPG",
-        "webp" => "Ke WebP",
-        _ => "Ke " + _target
+        "png" => "To PNG",
+        "jpg" => "To JPG",
+        "webp" => "To WebP",
+        _ => "To " + _target
     };
 
-    // tampil kalau minimal satu file belum berformat tujuan
+    // shown when at least one file is not already in the target format
     public bool CanHandle(IReadOnlyList<string> paths) =>
         paths.Count > 0 && paths.All(IsSupported) && paths.Any(p => !IsAlreadyTarget(p));
 
@@ -53,23 +53,23 @@ public sealed class ConvertImageAction : IFileAction
             }
             catch (Exception ex)
             {
-                return new ActionResult(false, "Gagal: " + ex.Message);
+                return new ActionResult(false, "Failed: " + ex.Message);
             }
         }
 
         if (todo.Count == 1 && skipped == 0)
             return new ActionResult(true, lastMessage);
 
-        string message = $"{done} gambar dikonversi";
+        string message = $"{done} images converted";
         if (skipped > 0)
-            message += $", {skipped} dilewati (sudah {_target.ToUpperInvariant()})";
+            message += $", {skipped} skipped (already {_target.ToUpperInvariant()})";
 
         return new ActionResult(true, message);
     }
 
     private string ConvertOne(string path)
     {
-        // jpg tidak mendukung transparansi, pakai latar putih
+        // jpg has no transparency, use a white background
         SKColor? background = _target == "jpg" ? SKColors.White : null;
 
         using var bitmap = ImageLoader.Load(path, 0, background);
@@ -84,7 +84,7 @@ public sealed class ConvertImageAction : IFileAction
 
         using var data = image.Encode(format, quality);
         if (data == null)
-            throw new InvalidOperationException("Gagal menyimpan gambar");
+            throw new InvalidOperationException("Could not save the image");
 
         var outPath = FileNaming.UniquePath(Path.ChangeExtension(path, _target));
         File.WriteAllBytes(outPath, data.ToArray());

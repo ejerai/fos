@@ -4,7 +4,7 @@ namespace FOS.App;
 
 public sealed class CopyPathAction : IFileAction
 {
-    public string Label => "Salin Path";
+    public string Label => "Copy Path";
     public bool IsFallback => true;
     public bool CanHandle(IReadOnlyList<string> paths) => paths.Count > 0;
 
@@ -14,12 +14,12 @@ public sealed class CopyPathAction : IFileAction
         try
         {
             System.Windows.Clipboard.SetDataObject(text, true);
-            var message = paths.Count == 1 ? "Path disalin" : $"{paths.Count} path disalin";
+            var message = paths.Count == 1 ? "Path copied" : $"{paths.Count} paths copied";
             return Task.FromResult(new ActionResult(true, message));
         }
         catch (Exception ex)
         {
-            return Task.FromResult(new ActionResult(false, "Gagal menyalin: " + ex.Message));
+            return Task.FromResult(new ActionResult(false, "Copy failed: " + ex.Message));
         }
     }
 }

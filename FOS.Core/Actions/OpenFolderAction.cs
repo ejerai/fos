@@ -4,7 +4,7 @@ namespace FOS.Core.Actions;
 
 public sealed class OpenFolderAction : IFileAction
 {
-    public string Label => "Buka Folder";
+    public string Label => "Open Folder";
 
     public bool IsFallback => true;
 
@@ -17,6 +17,6 @@ public sealed class OpenFolderAction : IFileAction
         {
             UseShellExecute = true
         });
-        return Task.FromResult(new ActionResult(true, "Folder dibuka"));
+        return Task.FromResult(new ActionResult(true, "Folder opened"));
     }
 }

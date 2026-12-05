@@ -5,7 +5,7 @@ public sealed class CompressOfficeAction : IFileAction
     private const double MinSavingRatio = 0.05;
 
     private static readonly HashSet<string> Extensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".docx", ".pptx", ".xlsx" };
+        new(StringComparer.OrdinalIgnoreCase) { ".docx" };
 
     private readonly Func<int> _targetPercent;
 
@@ -14,7 +14,7 @@ public sealed class CompressOfficeAction : IFileAction
         _targetPercent = targetPercent;
     }
 
-    public string Label => "Kompres";
+    public string Label => "Compress";
 
     public bool CanHandle(IReadOnlyList<string> paths) =>
         paths.Count > 0 && paths.All(p => Extensions.Contains(Path.GetExtension(p)));
@@ -35,7 +35,7 @@ public sealed class CompressOfficeAction : IFileAction
             }
             catch (Exception ex)
             {
-                return new ActionResult(false, "Gagal: " + ex.Message);
+                return new ActionResult(false, "Failed: " + ex.Message);
             }
         }
 
@@ -43,15 +43,15 @@ public sealed class CompressOfficeAction : IFileAction
         {
             return new ActionResult(false,
                 paths.Count == 1
-                    ? "Sudah cukup kecil, tidak ada yang dihemat"
-                    : "Semua dokumen sudah cukup kecil, tidak ada yang dihemat");
+                    ? "Already small enough, nothing saved"
+                    : "All documents are already small enough, nothing saved");
         }
 
         string sizes = CompressReport.Sizes(saved.Sum(o => o.Before), saved.Sum(o => o.After), target);
 
         return paths.Count == 1
             ? new ActionResult(true, $"{saved[0].Name} ({sizes})")
-            : new ActionResult(true, $"{saved.Count} dokumen dikompres ({sizes})");
+            : new ActionResult(true, $"{saved.Count} documents compressed ({sizes})");
     }
 
     private static Outcome? CompressOne(string path, int target)
@@ -77,7 +77,7 @@ public sealed class CompressOfficeAction : IFileAction
             var chosen = trials[best];
             long after = new FileInfo(chosen).Length;
 
-            // hemat kurang dari 5% dibuang
+            // savings under 5% are discarded
             if (after > before * (1 - MinSavingRatio)) return null;
 
             var dir = Path.GetDirectoryName(path) ?? "";

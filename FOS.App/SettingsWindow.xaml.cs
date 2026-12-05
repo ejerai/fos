@@ -23,14 +23,14 @@ public partial class SettingsWindow : Window
         LightButton.Tag = CompressPresets.Light;
         BalancedButton.Tag = CompressPresets.Balanced;
         StrongButton.Tag = CompressPresets.Strong;
-        LightButton.Content = $"Ringan {CompressPresets.Light}%";
-        BalancedButton.Content = $"Seimbang {CompressPresets.Balanced}%";
-        StrongButton.Content = $"Hemat {CompressPresets.Strong}%";
+        LightButton.Content = $"Light {CompressPresets.Light}%";
+        BalancedButton.Content = $"Balanced {CompressPresets.Balanced}%";
+        StrongButton.Content = $"Strong {CompressPresets.Strong}%";
 
         if (firstRun)
         {
-            TitleText.Text = "Selamat datang di FOS";
-            SubtitleText.Text = "Tahan Alt lalu klik file di Explorer untuk membuka menu. Pilih dulu berapa persen file dikecilkan.";
+            TitleText.Text = "Welcome to FOS";
+            SubtitleText.Text = "Hold Alt and click a file in Explorer to open the menu. First, choose how much to shrink files.";
         }
 
         TargetSlider.Value = store.Current.TargetPercent;
@@ -45,8 +45,8 @@ public partial class SettingsWindow : Window
     {
         int target = (int)TargetSlider.Value;
 
-        TargetText.Text = $"Target hemat: {target}%";
-        DetailText.Text = $"FOS memilih kualitas dan ukuran gambar sendiri supaya file mengecil sekitar {target}%.";
+        TargetText.Text = $"Savings target: {target}%";
+        DetailText.Text = $"FOS picks the image quality and size itself so files shrink by about {target}%.";
 
         Mark(LightButton, target == CompressPresets.Light);
         Mark(BalancedButton, target == CompressPresets.Balanced);
