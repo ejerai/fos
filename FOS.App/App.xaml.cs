@@ -51,6 +51,9 @@ public partial class App : System.Windows.Application
         _registry.Register(new ConvertImageAction("jpg"));
         _registry.Register(new ConvertImageAction("webp"));
         _registry.Register(new ImageToPdfAction());
+        _registry.Register(new CompressPdfAction(() => _settings.TargetPercent));
+        _registry.Register(new PdfToWordAction());
+        _registry.Register(new WordToPdfAction());
         _registry.Register(new CopyPathAction());
         _registry.Register(new OpenFolderAction());
 

@@ -2,9 +2,15 @@ using SkiaSharp;
 
 namespace FOS.Core;
 
+internal sealed record RecompressedImage(byte[] Data, int Width, int Height);
+
 internal static class ImageRecompressor
 {
-    public static byte[]? Recompress(byte[] data, string extension, CompressLevel level, bool skipRotated)
+    public static byte[]? Recompress(byte[] data, string extension, CompressLevel level, bool skipRotated) =>
+        RecompressWithSize(data, extension, level, skipRotated)?.Data;
+
+    public static RecompressedImage? RecompressWithSize(
+        byte[] data, string extension, CompressLevel level, bool skipRotated)
     {
         SKEncodedImageFormat format;
         switch (extension.ToLowerInvariant())
@@ -23,7 +29,7 @@ internal static class ImageRecompressor
                 return null;
         }
 
-        // dokumen office: lewati gambar yang bergantung pada rotasi exif
+        // office and pdf images: skip ones that rely on exif rotation
         if (skipRotated)
         {
             using var probe = SKCodec.Create(new MemoryStream(data));
@@ -36,6 +42,6 @@ internal static class ImageRecompressor
         using var encoded = image.Encode(format, format == SKEncodedImageFormat.Png ? 100 : level.Quality);
 
         if (encoded == null || encoded.Size > data.Length * 0.95) return null;
-        return encoded.ToArray();
+        return new RecompressedImage(encoded.ToArray(), bitmap.Width, bitmap.Height);
     }
 }
