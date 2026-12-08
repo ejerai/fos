@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="FOS.App/FOS.App.csproj" />
   <Project Path="FOS.Core/FOS.Core.csproj" />
+  <Project Path="FOS.Tests/FOS.Tests.csproj" />
 </Solution>
