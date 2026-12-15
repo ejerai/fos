@@ -37,21 +37,50 @@
     </Window.Resources>
     <StackPanel Margin="28">
         <TextBlock x:Name="TitleText" Text="Settings" FontSize="24" FontWeight="Bold" Foreground="White"/>
-        <TextBlock x:Name="SubtitleText" Margin="0,8,0,24" Foreground="#A0A0B0" FontSize="13" TextWrapping="Wrap"
-                   Text="Choose how much FOS should shrink images and Office documents."/>
-        <TextBlock Text="Savings target" Foreground="White" FontSize="15" FontWeight="SemiBold"/>
+        <TextBlock x:Name="SubtitleText" Margin="0,8,0,20" Foreground="#A0A0B0" FontSize="13" TextWrapping="Wrap"
+                   Text="Choose how FOS should shrink images and documents."/>
+
+        <TextBlock Text="Compression goal" Foreground="White" FontSize="15" FontWeight="SemiBold"/>
         <UniformGrid Rows="1" Margin="-4,12,-4,8">
-            <Button x:Name="LightButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
-            <Button x:Name="BalancedButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
-            <Button x:Name="StrongButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
+            <Button x:Name="PercentModeButton" Content="Savings %" Style="{StaticResource PillButton}" Click="OnModeClick"/>
+            <Button x:Name="SizeModeButton" Content="Max size" Style="{StaticResource PillButton}" Click="OnModeClick"/>
         </UniformGrid>
-        <Slider x:Name="TargetSlider" TickFrequency="5" IsSnapToTickEnabled="True"
-                Margin="0,12,0,0" ValueChanged="OnTargetChanged"/>
-        <TextBlock x:Name="TargetText" Margin="0,10,0,0" Foreground="White" FontSize="14" FontWeight="SemiBold"/>
-        <TextBlock x:Name="DetailText" Margin="0,4,0,0" Foreground="#A0A0B0" FontSize="12" TextWrapping="Wrap"/>
+
+        <StackPanel x:Name="PercentPanel">
+            <UniformGrid Rows="1" Margin="-4,4,-4,8">
+                <Button x:Name="LightButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
+                <Button x:Name="BalancedButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
+                <Button x:Name="StrongButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
+            </UniformGrid>
+            <Slider x:Name="TargetSlider" TickFrequency="5" IsSnapToTickEnabled="True"
+                    Margin="0,12,0,0" ValueChanged="OnTargetChanged"/>
+            <TextBlock x:Name="TargetText" Margin="0,10,0,0" Foreground="White" FontSize="14" FontWeight="SemiBold"/>
+            <TextBlock x:Name="DetailText" Margin="0,4,0,0" Foreground="#A0A0B0" FontSize="12" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <StackPanel x:Name="SizePanel" Visibility="Collapsed">
+            <UniformGrid Rows="1" Margin="-4,4,-4,8">
+                <Button x:Name="SmallButton" Style="{StaticResource PillButton}" Click="OnSizePresetClick"/>
+                <Button x:Name="MediumButton" Style="{StaticResource PillButton}" Click="OnSizePresetClick"/>
+                <Button x:Name="LargeButton" Style="{StaticResource PillButton}" Click="OnSizePresetClick"/>
+            </UniformGrid>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <TextBlock Text="Custom limit (KB)" Foreground="White" FontSize="14" VerticalAlignment="Center"/>
+                <TextBox x:Name="SizeBox" Width="110" Margin="12,0,0,0" Padding="8,6" FontSize="13"
+                         Background="#1E1E28" Foreground="White" CaretBrush="White" BorderBrush="#7C6CFF"
+                         TextChanged="OnSizeTextChanged"/>
+            </StackPanel>
+            <TextBlock x:Name="SizeDetailText" Margin="0,8,0,0" Foreground="#A0A0B0" FontSize="12" TextWrapping="Wrap"/>
+        </StackPanel>
+
         <TextBlock Margin="0,12,0,0" Foreground="#A0A0B0" FontSize="12" TextWrapping="Wrap"
-                   Text="Results may differ. Files that are already small, PNGs, or documents without images may not reach the target. FOS tells you when a target is not reached."/>
-        <Button x:Name="SaveButton" Content="Save" Style="{StaticResource PillButton}" Margin="0,28,0,0"
+                   Text="Results may differ. Files that are already small, PNGs, or documents without images may not reach the goal. FOS tells you when a goal is not reached."/>
+
+        <TextBlock Text="Watermark text" Foreground="White" FontSize="15" FontWeight="SemiBold" Margin="0,22,0,0"/>
+        <TextBox x:Name="WatermarkBox" MaxLength="60" Margin="0,8,0,0" Padding="8,6" FontSize="13"
+                 Background="#1E1E28" Foreground="White" CaretBrush="White" BorderBrush="#7C6CFF"/>
+
+        <Button x:Name="SaveButton" Content="Save" Style="{StaticResource PillButton}" Margin="0,24,0,0"
                 Width="160" HorizontalAlignment="Right" Background="#7C6CFF" Click="OnSaveClick"/>
     </StackPanel>
 </Window>

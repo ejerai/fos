@@ -2,16 +2,14 @@ namespace FOS.Core.Actions;
 
 public sealed class CompressImageAction : IFileAction
 {
-    private const double MinSavingRatio = 0.05;
-
     private static readonly HashSet<string> Extensions =
         new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
 
-    private readonly Func<int> _targetPercent;
+    private readonly Func<CompressGoal> _goal;
 
-    public CompressImageAction(Func<int> targetPercent)
+    public CompressImageAction(Func<CompressGoal> goal)
     {
-        _targetPercent = targetPercent;
+        _goal = goal;
     }
 
     public string Label => "Compress";
@@ -19,18 +17,16 @@ public sealed class CompressImageAction : IFileAction
     public bool CanHandle(IReadOnlyList<string> paths) =>
         paths.Count > 0 && paths.All(p => Extensions.Contains(Path.GetExtension(p)));
 
-    private sealed record Outcome(bool Saved, long Before, long After, string Name);
-
     public async Task<ActionResult> RunAsync(IReadOnlyList<string> paths)
     {
-        int target = _targetPercent();
-        var outcomes = new List<Outcome>();
+        var goal = _goal();
+        var outcomes = new List<CompressOutcome>();
 
         foreach (var path in paths)
         {
             try
             {
-                outcomes.Add(await Task.Run(() => CompressOne(path, target)));
+                outcomes.Add(await Task.Run(() => CompressOne(path, goal)));
             }
             catch (Exception ex)
             {
@@ -38,31 +34,18 @@ public sealed class CompressImageAction : IFileAction
             }
         }
 
-        var saved = outcomes.Where(o => o.Saved).ToList();
-        int skipped = outcomes.Count - saved.Count;
-
-        if (saved.Count == 0)
-        {
-            return new ActionResult(false,
-                paths.Count == 1
-                    ? "Already small enough, nothing saved"
-                    : "All images are already small enough, nothing saved");
-        }
-
-        string sizes = CompressReport.Sizes(saved.Sum(o => o.Before), saved.Sum(o => o.After), target);
-
-        if (paths.Count == 1)
-            return new ActionResult(true, $"{saved[0].Name} ({sizes})");
-
-        string tail = skipped > 0 ? $", {skipped} skipped" : "";
-        return new ActionResult(true, $"{saved.Count} images compressed ({sizes}){tail}");
+        return CompressSummary.Build(outcomes, goal, "images");
     }
 
-    private static Outcome CompressOne(string path, int target)
+    private static CompressOutcome CompressOne(string path, CompressGoal goal)
     {
         var ext = Path.GetExtension(path);
+        var fileName = Path.GetFileName(path);
         var original = File.ReadAllBytes(path);
-        long goal = (long)(original.Length * (1 - target / 100.0));
+        long goalBytes = goal.GoalBytes(original.Length);
+
+        if (goal.AlreadyMet(original.Length))
+            return new CompressOutcome(false, true, original.Length, original.Length, fileName, goalBytes);
 
         var cache = new Dictionary<int, byte[]?>();
         byte[]? DataAt(int level)
@@ -75,20 +58,18 @@ public sealed class CompressImageAction : IFileAction
             return data;
         }
 
-        int best = TargetSearch.FindLevel(CompressLevels.All.Count, goal,
+        int best = TargetSearch.FindLevel(CompressLevels.All.Count, goalBytes,
             level => DataAt(level)?.Length ?? original.Length);
 
         var result = DataAt(best);
-
-        // savings under 5% are discarded
-        if (result == null || result.Length > original.Length * (1 - MinSavingRatio))
-            return new Outcome(false, original.Length, original.Length, Path.GetFileName(path));
+        if (result == null || !goal.Accepts(original.Length, result.Length))
+            return new CompressOutcome(false, false, original.Length, original.Length, fileName, goalBytes);
 
         var dir = Path.GetDirectoryName(path) ?? "";
         var name = Path.GetFileNameWithoutExtension(path) + "-compressed" + ext;
         var outPath = FileNaming.UniquePath(Path.Combine(dir, name));
         File.WriteAllBytes(outPath, result);
 
-        return new Outcome(true, original.Length, result.Length, Path.GetFileName(outPath));
+        return new CompressOutcome(true, false, original.Length, result.Length, Path.GetFileName(outPath), goalBytes);
     }
 }

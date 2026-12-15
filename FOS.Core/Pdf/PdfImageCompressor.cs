@@ -10,10 +10,10 @@ internal static class PdfImageCompressor
 {
     private sealed record PdfImage(PdfDictionary Dictionary, byte[] Original, int Components);
 
-    public static PdfCompressResult Compress(string path, string outPath, int target)
+    public static PdfCompressResult Compress(string path, string outPath, CompressGoal goal)
     {
         long before = new FileInfo(path).Length;
-        long goal = (long)(before * (1 - target / 100.0));
+        long goalBytes = goal.GoalBytes(before);
 
         using var document = Open(path);
         var images = FindImages(document);
@@ -44,7 +44,7 @@ internal static class PdfImageCompressor
             return total;
         }
 
-        int best = TargetSearch.FindLevel(CompressLevels.All.Count, goal, SizeAt);
+        int best = TargetSearch.FindLevel(CompressLevels.All.Count, goalBytes, SizeAt);
         var chosen = ResultsAt(best);
 
         for (int i = 0; i < images.Count; i++)

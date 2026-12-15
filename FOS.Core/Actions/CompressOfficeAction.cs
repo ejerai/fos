@@ -2,16 +2,14 @@ namespace FOS.Core.Actions;
 
 public sealed class CompressOfficeAction : IFileAction
 {
-    private const double MinSavingRatio = 0.05;
-
     private static readonly HashSet<string> Extensions =
         new(StringComparer.OrdinalIgnoreCase) { ".docx" };
 
-    private readonly Func<int> _targetPercent;
+    private readonly Func<CompressGoal> _goal;
 
-    public CompressOfficeAction(Func<int> targetPercent)
+    public CompressOfficeAction(Func<CompressGoal> goal)
     {
-        _targetPercent = targetPercent;
+        _goal = goal;
     }
 
     public string Label => "Compress";
@@ -19,19 +17,16 @@ public sealed class CompressOfficeAction : IFileAction
     public bool CanHandle(IReadOnlyList<string> paths) =>
         paths.Count > 0 && paths.All(p => Extensions.Contains(Path.GetExtension(p)));
 
-    private sealed record Outcome(long Before, long After, string Name);
-
     public async Task<ActionResult> RunAsync(IReadOnlyList<string> paths)
     {
-        int target = _targetPercent();
-        var saved = new List<Outcome>();
+        var goal = _goal();
+        var outcomes = new List<CompressOutcome>();
 
         foreach (var path in paths)
         {
             try
             {
-                var outcome = await Task.Run(() => CompressOne(path, target));
-                if (outcome != null) saved.Add(outcome);
+                outcomes.Add(await Task.Run(() => CompressOne(path, goal)));
             }
             catch (Exception ex)
             {
@@ -39,25 +34,18 @@ public sealed class CompressOfficeAction : IFileAction
             }
         }
 
-        if (saved.Count == 0)
-        {
-            return new ActionResult(false,
-                paths.Count == 1
-                    ? "Already small enough, nothing saved"
-                    : "All documents are already small enough, nothing saved");
-        }
-
-        string sizes = CompressReport.Sizes(saved.Sum(o => o.Before), saved.Sum(o => o.After), target);
-
-        return paths.Count == 1
-            ? new ActionResult(true, $"{saved[0].Name} ({sizes})")
-            : new ActionResult(true, $"{saved.Count} documents compressed ({sizes})");
+        return CompressSummary.Build(outcomes, goal, "documents");
     }
 
-    private static Outcome? CompressOne(string path, int target)
+    private static CompressOutcome CompressOne(string path, CompressGoal goal)
     {
         long before = new FileInfo(path).Length;
-        long goal = (long)(before * (1 - target / 100.0));
+        long goalBytes = goal.GoalBytes(before);
+        var fileName = Path.GetFileName(path);
+
+        if (goal.AlreadyMet(before))
+            return new CompressOutcome(false, true, before, before, fileName, goalBytes);
+
         var trials = new Dictionary<int, string>();
 
         long SizeAt(int level)
@@ -71,14 +59,14 @@ public sealed class CompressOfficeAction : IFileAction
 
         try
         {
-            int best = TargetSearch.FindLevel(CompressLevels.All.Count, goal, SizeAt);
+            int best = TargetSearch.FindLevel(CompressLevels.All.Count, goalBytes, SizeAt);
             if (!trials.ContainsKey(best)) SizeAt(best);
 
             var chosen = trials[best];
             long after = new FileInfo(chosen).Length;
 
-            // savings under 5% are discarded
-            if (after > before * (1 - MinSavingRatio)) return null;
+            if (!goal.Accepts(before, after))
+                return new CompressOutcome(false, false, before, before, fileName, goalBytes);
 
             var dir = Path.GetDirectoryName(path) ?? "";
             var name = Path.GetFileNameWithoutExtension(path) + "-compressed" + Path.GetExtension(path);
@@ -87,7 +75,7 @@ public sealed class CompressOfficeAction : IFileAction
             File.Move(chosen, outPath, true);
             trials.Remove(best);
 
-            return new Outcome(before, after, Path.GetFileName(outPath));
+            return new CompressOutcome(true, false, before, after, Path.GetFileName(outPath), goalBytes);
         }
         finally
         {
