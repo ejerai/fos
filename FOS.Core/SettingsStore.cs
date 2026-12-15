@@ -6,6 +6,9 @@ public sealed class SettingsStore
 {
     public const int MinTarget = 10;
     public const int MaxTarget = 90;
+    public const int MinLimitKb = 20;
+    public const int MaxLimitKb = 20000;
+    public const int MaxWatermarkLength = 60;
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -17,6 +20,12 @@ public sealed class SettingsStore
     public bool IsFirstRun { get; }
 
     public int TargetPercent => Current.TargetPercent;
+
+    public string WatermarkText => Current.WatermarkText;
+
+    public CompressGoal Goal => Current.UseSizeLimit
+        ? CompressGoal.MaxSize(Current.MaxSizeKb)
+        : CompressGoal.Percent(Current.TargetPercent);
 
     public SettingsStore(string? path = null)
     {
@@ -31,9 +40,19 @@ public sealed class SettingsStore
         lock (_lock)
         {
             change(Current);
-            Current.TargetPercent = Math.Clamp(Current.TargetPercent, MinTarget, MaxTarget);
+            Normalize(Current);
             Save();
         }
+    }
+
+    private static void Normalize(FosSettings s)
+    {
+        s.TargetPercent = Math.Clamp(s.TargetPercent, MinTarget, MaxTarget);
+        s.MaxSizeKb = Math.Clamp(s.MaxSizeKb, MinLimitKb, MaxLimitKb);
+
+        var text = (s.WatermarkText ?? "").Trim();
+        if (text.Length == 0) text = FosSettings.DefaultWatermark;
+        s.WatermarkText = text.Length > MaxWatermarkLength ? text[..MaxWatermarkLength] : text;
     }
 
     private FosSettings Load()
@@ -45,12 +64,12 @@ public sealed class SettingsStore
                 var loaded = JsonSerializer.Deserialize<FosSettings>(File.ReadAllText(_path));
                 if (loaded != null)
                 {
-                    loaded.TargetPercent = Math.Clamp(loaded.TargetPercent, MinTarget, MaxTarget);
+                    Normalize(loaded);
                     return loaded;
                 }
             }
         }
-        catch { /* file rusak, pakai bawaan */ }
+        catch { /* corrupted file, use defaults */ }
 
         return new FosSettings();
     }
@@ -62,6 +81,6 @@ public sealed class SettingsStore
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             File.WriteAllText(_path, JsonSerializer.Serialize(Current, JsonOptions));
         }
-        catch { /* gagal simpan, abaikan */ }
+        catch { /* could not save, ignore */ }
     }
 }
