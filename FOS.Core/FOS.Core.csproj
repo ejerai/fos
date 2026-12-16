@@ -4,12 +4,10 @@
     <InternalsVisibleTo Include="FOS.Tests" />
   </ItemGroup>
   <PropertyGroup>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-
-    <ApplicationIcon>Assets\fos.ico</ApplicationIcon>
-    
+    <Nullable>enable</Nullable>    
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,11 +15,5 @@
     <PackageReference Include="SkiaSharp" Version="4.155.0" />
 
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
-    
   </ItemGroup>
-
-  <ItemGroup>
-    <Resource Include="Assets\fos.ico" />
-  </ItemGroup>
-
 </Project>

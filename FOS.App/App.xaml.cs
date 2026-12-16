@@ -65,7 +65,7 @@ public partial class App : System.Windows.Application
 
         _tray = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = LoadTrayIcon(),
             Text = "FOS",
             Visible = true,
             ContextMenuStrip = menu
@@ -108,6 +108,17 @@ public partial class App : System.Windows.Application
         if (_settings.IsFirstRun) OpenSettings(true);
     }
 
+        private static Icon LoadTrayIcon()
+    {
+        try
+        {
+            var info = GetResourceStream(new Uri("pack://application:,,,/Assets/fos.ico"));
+            if (info != null) return new Icon(info.Stream, SystemInformation.SmallIconSize);
+        }
+        catch { /* use the default icon */ }
+
+        return SystemIcons.Application;
+    }
     private void OpenSettings(bool firstRun)
     {
         if (_settingsWindow != null)

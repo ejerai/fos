@@ -1,0 +1,66 @@
+<UserControl x:Class="FOS.App.LogoIntro"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="78" Height="78">
+            <Ellipse x:Name="Ring" Canvas.Left="8" Canvas.Top="8" Width="62" Height="62"
+                     Stroke="#4DFFFFFF" StrokeThickness="2"
+                     StrokeDashArray="97.4 97.4" StrokeDashOffset="98"/>
+
+            <Canvas x:Name="Folder" Canvas.Left="39" Canvas.Top="39" Opacity="0">
+                <Canvas.RenderTransform>
+                    <ScaleTransform ScaleX="0.55" ScaleY="0.55"/>
+                </Canvas.RenderTransform>
+                <Path Data="M-26,-16 Q-26,-20 -22,-20 H-9 L-3,-13 H22 Q26,-13 26,-9 V16 Q26,20 22,20 H-22 Q-26,20 -26,16 Z">
+                    <Path.RenderTransform>
+                        <ScaleTransform ScaleX="0.6" ScaleY="0.6"/>
+                    </Path.RenderTransform>
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#E8A900" Offset="0"/>
+                            <GradientStop Color="#C98C00" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+                <Path Data="M-26,-4 Q-26,-8 -22,-8 H22 Q26,-8 26,-4 V16 Q26,20 22,20 H-22 Q-26,20 -26,16 Z">
+                    <Path.RenderTransform>
+                        <ScaleTransform ScaleX="0.6" ScaleY="0.6"/>
+                    </Path.RenderTransform>
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#FFDB63" Offset="0"/>
+                            <GradientStop Color="#F4B800" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+                <Path Data="M-13.2,-4.8 H13.2" Stroke="#59FFFFFF" StrokeThickness="0.6"/>
+            </Canvas>
+
+            <Canvas x:Name="Dot0" Canvas.Left="39" Canvas.Top="8" Opacity="0">
+                <Canvas.RenderTransform><ScaleTransform ScaleX="0.2" ScaleY="0.2"/></Canvas.RenderTransform>
+                <Ellipse Canvas.Left="-6.5" Canvas.Top="-6.5" Width="13" Height="13" Fill="#E5483B"/>
+                <Ellipse Canvas.Left="-3.8" Canvas.Top="-4.2" Width="4.4" Height="4.4" Fill="#59FFFFFF"/>
+            </Canvas>
+            <Canvas x:Name="Dot1" Canvas.Left="68.5" Canvas.Top="29.4" Opacity="0">
+                <Canvas.RenderTransform><ScaleTransform ScaleX="0.2" ScaleY="0.2"/></Canvas.RenderTransform>
+                <Ellipse Canvas.Left="-6.5" Canvas.Top="-6.5" Width="13" Height="13" Fill="#2F6BE0"/>
+                <Ellipse Canvas.Left="-3.8" Canvas.Top="-4.2" Width="4.4" Height="4.4" Fill="#59FFFFFF"/>
+            </Canvas>
+            <Canvas x:Name="Dot2" Canvas.Left="57.2" Canvas.Top="64.1" Opacity="0">
+                <Canvas.RenderTransform><ScaleTransform ScaleX="0.2" ScaleY="0.2"/></Canvas.RenderTransform>
+                <Ellipse Canvas.Left="-6.5" Canvas.Top="-6.5" Width="13" Height="13" Fill="#1E9E5A"/>
+                <Ellipse Canvas.Left="-3.8" Canvas.Top="-4.2" Width="4.4" Height="4.4" Fill="#59FFFFFF"/>
+            </Canvas>
+            <Canvas x:Name="Dot3" Canvas.Left="20.8" Canvas.Top="64.1" Opacity="0">
+                <Canvas.RenderTransform><ScaleTransform ScaleX="0.2" ScaleY="0.2"/></Canvas.RenderTransform>
+                <Ellipse Canvas.Left="-6.5" Canvas.Top="-6.5" Width="13" Height="13" Fill="#8B5CF6"/>
+                <Ellipse Canvas.Left="-3.8" Canvas.Top="-4.2" Width="4.4" Height="4.4" Fill="#59FFFFFF"/>
+            </Canvas>
+            <Canvas x:Name="Dot4" Canvas.Left="9.5" Canvas.Top="29.4" Opacity="0">
+                <Canvas.RenderTransform><ScaleTransform ScaleX="0.2" ScaleY="0.2"/></Canvas.RenderTransform>
+                <Ellipse Canvas.Left="-6.5" Canvas.Top="-6.5" Width="13" Height="13" Fill="#F5A524"/>
+                <Ellipse Canvas.Left="-3.8" Canvas.Top="-4.2" Width="4.4" Height="4.4" Fill="#59FFFFFF"/>
+            </Canvas>
+        </Canvas>
+    </Viewbox>
+</UserControl>

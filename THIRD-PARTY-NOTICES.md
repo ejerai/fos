@@ -1,18 +1,23 @@
 # Third-Party Notices
 
-FOS uses the following third-party components under their own licenses.
+FOS uses the following components under their own licenses.
 
 | Component | Used for | License |
 |---|---|---|
 | .NET 10, WPF, Windows Forms (Microsoft) | Runtime and UI | MIT |
-| SkiaSharp (Mono / Microsoft) | Image decode, resize, encode | MIT (bundles Skia and native codecs under their own permissive licenses) |
+| SkiaSharp (Mono / Microsoft) | Image decode, resize and encode | MIT (bundles Skia and native codecs under permissive licenses) |
+| PDFsharp 6.2.4 (empira) | Re-encoding images inside PDFs | MIT, pinned to exactly 6.2.4 |
+| System.Security.Cryptography.Pkcs 10.0.13 (Microsoft) | Transitive dependency of PDFsharp, pinned to a patched version | MIT |
 | Inter typeface (HTML prototype only) | Prototype typography | SIL Open Font License 1.1 |
 
-## Planned (not yet in the repository)
+## Not bundled, used only if installed on the PC
 
-| Component | Used for | License |
+| Program | Used for | Note |
 |---|---|---|
-| PDFsharp 6.2.4 (empira) | PDF merge, split, image recompression | MIT, pinned to 6.2.4 |
+| Microsoft Word | Word to PDF and PDF to Word | Called through COM; not distributed with FOS |
+| LibreOffice | Word to PDF fallback when Word is missing | Started as a separate process; not distributed with FOS |
 
-PDFsharp versions 6.5.0 and later are licensed AGPL-3.0, so FOS pins
-version 6.2.4 and must not upgrade without a license review.
+## License note on PDFsharp
+
+PDFsharp 6.2.4 is MIT. Versions from 6.5.0 onward are licensed AGPL-3.0, so FOS pins
+`[6.2.4]` in `FOS.Core.csproj` and must not upgrade without a license review.
