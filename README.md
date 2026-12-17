@@ -1,3 +1,4 @@
+![build](https://github.com/ejerai/fos/actions/workflows/build.yml/badge.svg)
 # FOS — A Radial Action Menu for Everyday Files on Windows
 
 Hold **Alt** and click a file in Windows File Explorer. A radial menu opens at the cursor with only the

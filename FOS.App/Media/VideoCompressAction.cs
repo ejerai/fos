@@ -11,7 +11,13 @@ public sealed class VideoCompressAction : IFileAction
     private static readonly HashSet<string> Extensions =
         new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".m4v", ".wmv", ".avi" };
 
+    private enum Status { Saved, Within, TooSmall, NotSmaller }
+
+    private sealed record Outcome(Status Status, long Before, long After, string Name, long GoalBytes);
+
+    // percent 0 to 100 of the video being converted
     public static event Action<int>? ProgressChanged;
+
     private readonly Func<CompressGoal> _goal;
 
     public VideoCompressAction(Func<CompressGoal> goal)
@@ -27,13 +33,13 @@ public sealed class VideoCompressAction : IFileAction
     public async Task<ActionResult> RunAsync(IReadOnlyList<string> paths)
     {
         var goal = _goal();
-        var outcomes = new List<CompressOutcome>();
+        var results = new List<Outcome>();
 
         foreach (var path in paths)
         {
             try
             {
-                outcomes.Add(await CompressOne(path, goal));
+                results.Add(await CompressOne(path, goal));
             }
             catch (Exception ex)
             {
@@ -41,17 +47,59 @@ public sealed class VideoCompressAction : IFileAction
             }
         }
 
-        return CompressSummary.Build(outcomes, goal, "videos");
+        return Summarize(results, goal);
     }
 
-    private static async Task<CompressOutcome> CompressOne(string path, CompressGoal goal)
+    private static ActionResult Summarize(List<Outcome> results, CompressGoal goal)
+    {
+        var saved = results.Where(r => r.Status == Status.Saved).ToList();
+
+        if (saved.Count == 0)
+        {
+            string message;
+
+            if (results.All(r => r.Status == Status.Within))
+                message = results.Count == 1 ? $"Already under {goal.LimitText}" : $"All videos are already under {goal.LimitText}";
+            else if (results.All(r => r.Status == Status.TooSmall))
+                message = "This video cannot be shrunk that much";
+            else
+                message = results.Count == 1 ? "Already small enough, nothing saved" : "All videos are already small enough, nothing saved";
+
+            return new ActionResult(false, message);
+        }
+
+        long before = saved.Sum(r => r.Before);
+        long after = saved.Sum(r => r.After);
+        int percent = (int)Math.Round(100.0 * (before - after) / before);
+        string sizes = $"{FileNaming.FormatSize(before)} → {FileNaming.FormatSize(after)}, saved {percent}%";
+
+        if (goal.Mode == GoalMode.Percent)
+        {
+            if (percent < goal.Value - 3) sizes += $", target {goal.Value}% not reached";
+        }
+        else
+        {
+            int over = saved.Count(r => r.After > r.GoalBytes);
+            if (over > 0)
+                sizes += saved.Count == 1 ? $", limit {goal.LimitText} not reached" : $", {over} still above {goal.LimitText}";
+        }
+
+        if (results.Count == 1)
+            return new ActionResult(true, $"{saved[0].Name} ({sizes})");
+
+        int skipped = results.Count - saved.Count;
+        string tail = skipped > 0 ? $", {skipped} skipped" : "";
+        return new ActionResult(true, $"{saved.Count} videos compressed ({sizes}){tail}");
+    }
+
+    private static async Task<Outcome> CompressOne(string path, CompressGoal goal)
     {
         var fileName = Path.GetFileName(path);
         long before = new FileInfo(path).Length;
         long goalBytes = goal.GoalBytes(before);
 
         if (goal.AlreadyMet(before))
-            return new CompressOutcome(false, true, before, before, fileName, goalBytes);
+            return new Outcome(Status.Within, before, before, fileName, goalBytes);
 
         var source = await StorageFile.GetFileFromPathAsync(path);
         var properties = await source.Properties.GetVideoPropertiesAsync();
@@ -68,7 +116,7 @@ public sealed class VideoCompressAction : IFileAction
             (int)sourceProfile.Video.Width, (int)sourceProfile.Video.Height, fps, goalBytes);
 
         if (!plan.Feasible)
-            return new CompressOutcome(false, false, before, before, fileName, goalBytes);
+            return new Outcome(Status.TooSmall, before, before, fileName, goalBytes);
 
         var dir = Path.GetDirectoryName(path) ?? "";
         var name = Path.GetFileNameWithoutExtension(path) + "-compressed.mp4";
@@ -100,10 +148,10 @@ public sealed class VideoCompressAction : IFileAction
         if (!goal.Accepts(before, after))
         {
             File.Delete(outPath);
-            return new CompressOutcome(false, false, before, before, fileName, goalBytes);
+            return new Outcome(Status.NotSmaller, before, before, fileName, goalBytes);
         }
 
-        return new CompressOutcome(true, false, before, after, Path.GetFileName(outPath), goalBytes);
+        return new Outcome(Status.Saved, before, after, Path.GetFileName(outPath), goalBytes);
     }
 
     private static async Task Transcode(StorageFile source, string outPath, VideoPlan plan, int videoBitrate, double fps)

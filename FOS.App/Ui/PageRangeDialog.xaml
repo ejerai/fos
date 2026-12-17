@@ -8,6 +8,7 @@
         WindowStartupLocation="CenterScreen"
         Topmost="True"
         Icon="pack://application:,,,/Assets/fos.ico"
+        FontFamily="pack://application:,,,/Assets/Fonts/#Inter"
         Background="#12121A">
     <Window.Resources>
         <Style x:Key="DialogButton" TargetType="Button">

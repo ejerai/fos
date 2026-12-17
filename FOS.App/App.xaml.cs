@@ -16,6 +16,7 @@ public partial class App : System.Windows.Application
     private OverlayWindow? _overlay;
     private SettingsWindow? _settingsWindow;
     private DispatcherTimer? _focusWatch;
+    private string? _revealPath;
 
     private readonly SettingsStore _settings = new();
     private readonly ExplorerReader _reader = new();
@@ -23,7 +24,6 @@ public partial class App : System.Windows.Application
     private IReadOnlyList<IFileAction> _currentActions = Array.Empty<IFileAction>();
     private IReadOnlyList<string> _currentPaths = Array.Empty<string>();
     private IntPtr _targetWindow = IntPtr.Zero;
-    private string? _revealPath;
     private int _clickVersion;
 
     protected override void OnStartup(System.Windows.StartupEventArgs e)
@@ -47,6 +47,7 @@ public partial class App : System.Windows.Application
             args.Handled = true;
         };
 
+        // order here is the order of the buttons on the ring
         _registry.Register(new CompressImageAction(() => _settings.Goal));
         _registry.Register(new CompressOfficeAction(() => _settings.Goal));
         _registry.Register(new CompressPdfAction(() => _settings.Goal));
@@ -58,10 +59,10 @@ public partial class App : System.Windows.Application
         _registry.Register(new RemoveMetadataAction());
         _registry.Register(new WatermarkAction(() => _settings.WatermarkText));
         _registry.Register(new PdfToWordAction());
+        _registry.Register(new WordToPdfAction());
         _registry.Register(new MergePdfAction());
         _registry.Register(new SplitPdfAction());
         _registry.Register(new ExtractPdfPagesAction(AskPageRange));
-        _registry.Register(new WordToPdfAction());
         _registry.Register(new CopyPathAction());
         _registry.Register(new OpenFolderAction());
 
@@ -77,7 +78,6 @@ public partial class App : System.Windows.Application
             ContextMenuStrip = menu
         };
         _tray.DoubleClick += (_, _) => OpenSettings(false);
-
         _tray.BalloonTipClicked += (_, _) => RevealResult();
 
         VideoCompressAction.ProgressChanged += percent => Dispatcher.InvokeAsync(() =>
@@ -121,7 +121,7 @@ public partial class App : System.Windows.Application
         if (_settings.IsFirstRun) OpenSettings(true);
     }
 
-        private static Icon LoadTrayIcon()
+    private static Icon LoadTrayIcon()
     {
         try
         {
@@ -132,12 +132,15 @@ public partial class App : System.Windows.Application
 
         return SystemIcons.Application;
     }
-        private string? AskPageRange(int pageCount) =>
+
+    // asks which pages to keep, returns null when cancelled
+    private string? AskPageRange(int pageCount) =>
         Dispatcher.Invoke(() =>
         {
             var dialog = new PageRangeDialog(pageCount);
             return dialog.ShowDialog() == true ? dialog.RangeText : null;
         });
+
     private void OpenSettings(bool firstRun)
     {
         if (_settingsWindow != null)
@@ -204,7 +207,7 @@ public partial class App : System.Windows.Application
         _overlay?.SetItems(_currentActions.Select(a => a.Label).ToList());
     }
 
-        private async void RunAction(int index)
+    private async void RunAction(int index)
     {
         if (index < 0 || index >= _currentActions.Count) return;
 
