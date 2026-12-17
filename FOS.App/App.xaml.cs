@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 using System.Windows.Threading;
@@ -22,6 +23,7 @@ public partial class App : System.Windows.Application
     private IReadOnlyList<IFileAction> _currentActions = Array.Empty<IFileAction>();
     private IReadOnlyList<string> _currentPaths = Array.Empty<string>();
     private IntPtr _targetWindow = IntPtr.Zero;
+    private string? _revealPath;
     private int _clickVersion;
 
     protected override void OnStartup(System.Windows.StartupEventArgs e)
@@ -75,6 +77,13 @@ public partial class App : System.Windows.Application
             ContextMenuStrip = menu
         };
         _tray.DoubleClick += (_, _) => OpenSettings(false);
+
+        _tray.BalloonTipClicked += (_, _) => RevealResult();
+
+        VideoCompressAction.ProgressChanged += percent => Dispatcher.InvokeAsync(() =>
+        {
+            if (_tray != null) _tray.Text = percent >= 100 ? "FOS" : $"FOS: video {percent}%";
+        });
 
         _overlay = new OverlayWindow();
         _overlay.ItemClicked += RunAction;
@@ -195,13 +204,18 @@ public partial class App : System.Windows.Application
         _overlay?.SetItems(_currentActions.Select(a => a.Label).ToList());
     }
 
-    private async void RunAction(int index)
+        private async void RunAction(int index)
     {
         if (index < 0 || index >= _currentActions.Count) return;
 
         var action = _currentActions[index];
         var paths = _currentPaths;
         Log($"Action run: {action.Label} ({paths.Count} items)");
+
+        // remember what is in the folder so the new file can be found afterwards
+        var folder = Path.GetDirectoryName(paths[0]) ?? "";
+        var before = NewFiles.Snapshot(folder);
+        _revealPath = null;
 
         try
         {
@@ -212,13 +226,35 @@ public partial class App : System.Windows.Application
                 _tray?.ShowBalloonTip(1000, "FOS", "Working…", ToolTipIcon.Info);
 
             var result = await run;
-            _tray?.ShowBalloonTip(1500, "FOS", result.Message,
+
+            if (result.Success) _revealPath = NewFiles.FirstNew(folder, before);
+
+            var text = _revealPath == null ? result.Message : result.Message + "\nClick to show it in Explorer";
+            _tray?.ShowBalloonTip(1500, "FOS", text,
                 result.Success ? ToolTipIcon.Info : ToolTipIcon.Warning);
         }
         catch (Exception ex)
         {
             _tray?.ShowBalloonTip(2000, "FOS", "Failed: " + ex.Message, ToolTipIcon.Error);
         }
+        finally
+        {
+            if (_tray != null) _tray.Text = "FOS";
+        }
+    }
+
+    private void RevealResult()
+    {
+        if (_revealPath == null) return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{_revealPath}\"")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch { /* explorer could not start, ignore */ }
     }
 
     private static void Log(string text)

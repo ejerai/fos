@@ -11,6 +11,7 @@ public sealed class VideoCompressAction : IFileAction
     private static readonly HashSet<string> Extensions =
         new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".m4v", ".wmv", ".avi" };
 
+    public static event Action<int>? ProgressChanged;
     private readonly Func<CompressGoal> _goal;
 
     public VideoCompressAction(Func<CompressGoal> goal)
@@ -124,6 +125,8 @@ public sealed class VideoCompressAction : IFileAction
         if (!prepared.CanTranscode)
             throw new InvalidOperationException("Windows cannot convert this video (" + prepared.FailureReason + ")");
 
-        await prepared.TranscodeAsync();
+        var operation = prepared.TranscodeAsync();
+        operation.Progress = (_, percent) => ProgressChanged?.Invoke((int)percent);
+        await operation;
     }
 }
