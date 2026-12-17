@@ -56,6 +56,9 @@ public partial class App : System.Windows.Application
         _registry.Register(new RemoveMetadataAction());
         _registry.Register(new WatermarkAction(() => _settings.WatermarkText));
         _registry.Register(new PdfToWordAction());
+        _registry.Register(new MergePdfAction());
+        _registry.Register(new SplitPdfAction());
+        _registry.Register(new ExtractPdfPagesAction(AskPageRange));
         _registry.Register(new WordToPdfAction());
         _registry.Register(new CopyPathAction());
         _registry.Register(new OpenFolderAction());
@@ -120,6 +123,12 @@ public partial class App : System.Windows.Application
 
         return SystemIcons.Application;
     }
+        private string? AskPageRange(int pageCount) =>
+        Dispatcher.Invoke(() =>
+        {
+            var dialog = new PageRangeDialog(pageCount);
+            return dialog.ShowDialog() == true ? dialog.RangeText : null;
+        });
     private void OpenSettings(bool firstRun)
     {
         if (_settingsWindow != null)
