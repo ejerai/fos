@@ -6,9 +6,9 @@ FOS uses the following components under their own licenses.
 |---|---|---|
 | .NET 10, WPF, Windows Forms (Microsoft) | Runtime and UI | MIT |
 | SkiaSharp (Mono / Microsoft) | Image decode, resize and encode | MIT (bundles Skia and native codecs under permissive licenses) |
-| PDFsharp 6.2.4 (empira) | Re-encoding images inside PDFs | MIT, pinned to exactly 6.2.4 |
+| PDFsharp 6.2.4 (empira) | Re-encoding images inside PDFs, merging and splitting | MIT, pinned to exactly 6.2.4 |
 | System.Security.Cryptography.Pkcs 10.0.13 (Microsoft) | Transitive dependency of PDFsharp, pinned to a patched version | MIT |
-| Inter typeface (HTML prototype only) | Prototype typography | SIL Open Font License 1.1 |
+| Inter typeface (The Inter Project Authors) | User interface font, embedded in the app | SIL Open Font License 1.1, see `FOS.App/Assets/Fonts/Inter-LICENSE.txt` |
 
 ## Not bundled, used only if installed on the PC
 

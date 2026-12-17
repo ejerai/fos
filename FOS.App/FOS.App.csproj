@@ -4,6 +4,11 @@
     <ProjectReference Include="..\FOS.Core\FOS.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="Assets\fos.ico" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
   <PropertyGroup>
     <Version>1.0.0</Version>
     <Product>FOS</Product>
@@ -16,9 +21,5 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Resource Include="Assets\fos.ico" />
-  </ItemGroup>
 
 </Project>

@@ -8,6 +8,7 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/Assets/fos.ico"
+        FontFamily="pack://application:,,,/Assets/Fonts/#Inter"
         Background="#12121A">
     <Window.Resources>
         <Style x:Key="PillButton" TargetType="Button">
@@ -90,9 +91,6 @@
         <TextBlock Text="Watermark text" Foreground="White" FontSize="15" FontWeight="SemiBold" Margin="0,22,0,0"/>
         <TextBox x:Name="WatermarkBox" MaxLength="60" Margin="0,8,0,0" Padding="8,6" FontSize="13"
                  Background="#1E1E28" Foreground="White" CaretBrush="White" BorderBrush="#7C6CFF"/>
-
-        <CheckBox x:Name="StartupBox" Content="Start FOS when Windows starts"
-            Foreground="White" FontSize="13" Margin="0,18,0,0"/>
 
         <Button x:Name="SaveButton" Content="Save" Style="{StaticResource PillButton}" Margin="0,24,0,0"
                 Width="160" HorizontalAlignment="Right" Background="#7C6CFF" Click="OnSaveClick"/>
