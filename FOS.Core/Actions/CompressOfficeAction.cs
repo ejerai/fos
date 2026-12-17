@@ -3,7 +3,7 @@ namespace FOS.Core.Actions;
 public sealed class CompressOfficeAction : IFileAction
 {
     private static readonly HashSet<string> Extensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".docx" };
+        new(StringComparer.OrdinalIgnoreCase) { ".docx", ".xlsx", ".pptx" };
 
     private readonly Func<CompressGoal> _goal;
 
@@ -21,12 +21,15 @@ public sealed class CompressOfficeAction : IFileAction
     {
         var goal = _goal();
         var outcomes = new List<CompressOutcome>();
+        int noImages = 0;
 
         foreach (var path in paths)
         {
             try
             {
-                outcomes.Add(await Task.Run(() => CompressOne(path, goal)));
+                var (outcome, hasImages) = await Task.Run(() => CompressOne(path, goal));
+                outcomes.Add(outcome);
+                if (!hasImages) noImages++;
             }
             catch (Exception ex)
             {
@@ -34,17 +37,27 @@ public sealed class CompressOfficeAction : IFileAction
             }
         }
 
+        if (noImages == paths.Count)
+        {
+            return new ActionResult(false, paths.Count == 1
+                ? "No images to shrink in this file"
+                : "No images to shrink in these files");
+        }
+
         return CompressSummary.Build(outcomes, goal, "documents");
     }
 
-    private static CompressOutcome CompressOne(string path, CompressGoal goal)
+    private static (CompressOutcome, bool HasImages) CompressOne(string path, CompressGoal goal)
     {
         long before = new FileInfo(path).Length;
         long goalBytes = goal.GoalBytes(before);
         var fileName = Path.GetFileName(path);
 
         if (goal.AlreadyMet(before))
-            return new CompressOutcome(false, true, before, before, fileName, goalBytes);
+            return (new CompressOutcome(false, true, before, before, fileName, goalBytes), true);
+
+        if (OfficeCompressor.CountMedia(path) == 0)
+            return (new CompressOutcome(false, false, before, before, fileName, goalBytes), false);
 
         var trials = new Dictionary<int, string>();
 
@@ -66,7 +79,7 @@ public sealed class CompressOfficeAction : IFileAction
             long after = new FileInfo(chosen).Length;
 
             if (!goal.Accepts(before, after))
-                return new CompressOutcome(false, false, before, before, fileName, goalBytes);
+                return (new CompressOutcome(false, false, before, before, fileName, goalBytes), true);
 
             var dir = Path.GetDirectoryName(path) ?? "";
             var name = Path.GetFileNameWithoutExtension(path) + "-compressed" + Path.GetExtension(path);
@@ -75,7 +88,7 @@ public sealed class CompressOfficeAction : IFileAction
             File.Move(chosen, outPath, true);
             trials.Remove(best);
 
-            return new CompressOutcome(true, false, before, after, Path.GetFileName(outPath), goalBytes);
+            return (new CompressOutcome(true, false, before, after, Path.GetFileName(outPath), goalBytes), true);
         }
         finally
         {

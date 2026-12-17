@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FOS.Tests" />
+    <InternalsVisibleTo Include="FOS.App" />
   </ItemGroup>
   <PropertyGroup>
     <NoWarn>$(NoWarn);CA1416</NoWarn>

@@ -6,6 +6,13 @@ internal static class OfficeCompressor
 {
     private static readonly string[] MediaFolders = { "word/media/", "ppt/media/", "xl/media/" };
 
+    public static int CountMedia(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+        return zip.Entries.Count(e => IsMedia(e.FullName));
+    }
+
     public static (int Changed, int Total) Compress(
         string inputPath, string outputPath, Func<byte[], string, byte[]?> recompress)
     {
@@ -25,7 +32,7 @@ internal static class OfficeCompressor
             using var source = entry.Open();
             using var destination = target.Open();
 
-            // selain gambar, salin apa adanya
+            // copy everything except images as is
             if (!IsMedia(entry.FullName))
             {
                 source.CopyTo(destination);
