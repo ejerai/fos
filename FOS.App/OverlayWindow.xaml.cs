@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
@@ -45,16 +46,14 @@ public partial class OverlayWindow : Window
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
 
-    private readonly SolidColorBrush _normal = MakeBrush(0xFF, 0x2C, 0x2C, 0x34);
-    private readonly SolidColorBrush _hover = MakeBrush(0xFF, 0x4A, 0x3A, 0xB8);
-    private readonly SolidColorBrush _accent = MakeBrush(0xFF, 0x7C, 0x6C, 0xFF);
-    private readonly SolidColorBrush _white = MakeBrush(0xFF, 0xFF, 0xFF, 0xFF);
+    private static readonly System.Windows.Media.Color Surface = Rgb(0x26, 0x26, 0x30);
+    private static readonly SolidColorBrush White = new(Colors.White);
 
     private readonly DispatcherTimer _autoClose;
     private readonly List<UIElement> _itemElements = new();
     private TextBlock _centerText = null!;
 
-    // Mengirim nomor urut tombol yang diklik
+    // sends the index of the clicked button
     public event Action<int>? ItemClicked;
 
     public OverlayWindow()
@@ -65,16 +64,33 @@ public partial class OverlayWindow : Window
         _autoClose = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _autoClose.Tick += (_, _) => HideOverlay();
 
-        // Supaya overlay tidak mencuri fokus dari Explorer
+        // keep the overlay from stealing focus from Explorer
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
         int style = GetWindowLong(hwnd, GWL_EXSTYLE);
         SetWindowLong(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW);
     }
 
-    private static SolidColorBrush MakeBrush(byte a, byte r, byte g, byte b) =>
-        new(System.Windows.Media.Color.FromArgb(a, r, g, b));
+    private static System.Windows.Media.Color Rgb(byte r, byte g, byte b) =>
+        System.Windows.Media.Color.FromRgb(r, g, b);
 
-    // Bagian yang selalu ada: lingkaran latar dan lingkaran tengah
+    private static System.Windows.Media.Color Mix(System.Windows.Media.Color a, System.Windows.Media.Color b, double t) =>
+        System.Windows.Media.Color.FromRgb(
+            (byte)(a.R + (b.R - a.R) * t),
+            (byte)(a.G + (b.G - a.G) * t),
+            (byte)(a.B + (b.B - a.B) * t));
+
+    // one color per kind of action, same palette as the logo
+    private static System.Windows.Media.Color AccentFor(string label)
+    {
+        if (label == "Compress") return Rgb(0x1E, 0x9E, 0x5A);
+        if (label.StartsWith("To ")) return Rgb(0x2F, 0x6B, 0xE0);
+        if (label is "Images to PDF" or "Merge PDF" or "Split Pages" or "Extract Pages") return Rgb(0xE5, 0x48, 0x3B);
+        if (label == "Clean Metadata") return Rgb(0x8B, 0x5C, 0xF6);
+        if (label == "Watermark") return Rgb(0xF5, 0xA5, 0x24);
+        return Rgb(0x8A, 0x8A, 0x99);
+    }
+
+    // always visible: background disc, orbit ring and center circle
     private void BuildStatic()
     {
         double c = Size / 2;
@@ -83,18 +99,30 @@ public partial class OverlayWindow : Window
         {
             Width = DiscSize,
             Height = DiscSize,
-            Fill = MakeBrush(0xC8, 0x12, 0x12, 0x18),
-            Stroke = MakeBrush(0x40, 0xFF, 0xFF, 0xFF),
-            StrokeThickness = 1
+            Fill = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE0, 0x14, 0x14, 0x1C)),
+            Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
+            StrokeThickness = 1,
+            Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 0, Opacity = 0.55, Color = Colors.Black }
         };
         Canvas.SetLeft(disc, c - DiscSize / 2);
         Canvas.SetTop(disc, c - DiscSize / 2);
         Ring.Children.Add(disc);
 
+        var orbit = new Ellipse
+        {
+            Width = RingRadius * 2,
+            Height = RingRadius * 2,
+            Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)),
+            StrokeThickness = 2
+        };
+        Canvas.SetLeft(orbit, c - RingRadius);
+        Canvas.SetTop(orbit, c - RingRadius);
+        Ring.Children.Add(orbit);
+
         _centerText = new TextBlock
         {
             Text = "FOS",
-            Foreground = _white,
+            Foreground = White,
             FontSize = 16,
             FontWeight = FontWeights.Bold,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
@@ -105,7 +133,7 @@ public partial class OverlayWindow : Window
             Width = CenterSize,
             Height = CenterSize,
             CornerRadius = new CornerRadius(CenterSize / 2),
-            Background = _accent,
+            Background = new LinearGradientBrush(Rgb(0xA1, 0x82, 0xFF), Rgb(0x7C, 0x4D, 0xE6), 90),
             Child = _centerText
         };
         Canvas.SetLeft(center, c - CenterSize / 2);
@@ -113,7 +141,7 @@ public partial class OverlayWindow : Window
         Ring.Children.Add(center);
     }
 
-    // Mengganti tombol-tombol di sekeliling sesuai aksi yang tersedia
+    // replaces the buttons around the center for the available actions
     public void SetItems(IReadOnlyList<string> labels)
     {
         foreach (var element in _itemElements) Ring.Children.Remove(element);
@@ -124,6 +152,11 @@ public partial class OverlayWindow : Window
         for (int i = 0; i < labels.Count; i++)
         {
             int index = i;
+            var accent = AccentFor(labels[i]);
+            var normal = new SolidColorBrush(Surface);
+            var hover = new SolidColorBrush(Mix(Surface, accent, 0.45));
+            var scale = new ScaleTransform(0.6, 0.6);
+
             double angle = (-90 + i * 360.0 / labels.Count) * Math.PI / 180.0;
             double x = c + RingRadius * Math.Cos(angle) - ItemSize / 2;
             double y = c + RingRadius * Math.Sin(angle) - ItemSize / 2;
@@ -133,15 +166,17 @@ public partial class OverlayWindow : Window
                 Width = ItemSize,
                 Height = ItemSize,
                 CornerRadius = new CornerRadius(ItemSize / 2),
-                Background = _normal,
-                BorderBrush = _accent,
-                BorderThickness = new Thickness(1.5),
+                Background = normal,
+                BorderBrush = new SolidColorBrush(accent),
+                BorderThickness = new Thickness(2),
                 Cursor = System.Windows.Input.Cursors.Hand,
                 Opacity = 0,
+                RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
+                RenderTransform = scale,
                 Child = new TextBlock
                 {
                     Text = labels[i],
-                    Foreground = _white,
+                    Foreground = White,
                     FontSize = 11,
                     FontWeight = FontWeights.SemiBold,
                     TextAlignment = TextAlignment.Center,
@@ -151,8 +186,16 @@ public partial class OverlayWindow : Window
                 }
             };
 
-            item.MouseEnter += (_, _) => item.Background = _hover;
-            item.MouseLeave += (_, _) => item.Background = _normal;
+            item.MouseEnter += (_, _) =>
+            {
+                item.Background = hover;
+                Grow(scale, 1.08);
+            };
+            item.MouseLeave += (_, _) =>
+            {
+                item.Background = normal;
+                Grow(scale, 1.0);
+            };
             item.MouseLeftButtonUp += (_, _) =>
             {
                 ItemClicked?.Invoke(index);
@@ -164,25 +207,38 @@ public partial class OverlayWindow : Window
             Ring.Children.Add(item);
             _itemElements.Add(item);
 
-            // Muncul satu per satu (110 ms per tombol, selang 20 ms antar tombol)
-            item.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(110))
+            // pop in one by one
+            var delay = TimeSpan.FromMilliseconds(25 * i);
+            var pop = new DoubleAnimation(0.6, 1.0, TimeSpan.FromMilliseconds(220))
             {
-                BeginTime = TimeSpan.FromMilliseconds(20 * i)
-            });
+                BeginTime = delay,
+                EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.5 }
+            };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+            item.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)) { BeginTime = delay });
         }
     }
 
-    // Mengubah tulisan di lingkaran tengah sesuai file yang terpilih
+    private static void Grow(ScaleTransform scale, double to)
+    {
+        var animation = new DoubleAnimation(to, TimeSpan.FromMilliseconds(110));
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
+    }
+
+    // center text shows the file type or the number of files
     public void SetFile(string? path, int count)
     {
         if (path == null) { _centerText.Text = "FOS"; return; }
         if (count > 1) { _centerText.Text = count + " files"; return; }
-        
+
         var ext = System.IO.Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
         _centerText.Text = ext.Length > 0 ? ext : "DIR";
     }
 
-    // x, y = posisi kursor di layar (piksel)
+    // x, y = cursor position on screen (pixels)
     public void ShowAt(int x, int y)
     {
         SetFile(null, 0);
@@ -197,7 +253,7 @@ public partial class OverlayWindow : Window
         var dpi = VisualTreeHelper.GetDpi(this);
         int sizePx = (int)Math.Round(Width * dpi.DpiScaleX);
 
-        // Jaga agar lingkaran tidak terpotong di tepi layar
+        // keep the ring inside the screen edges
         var area = System.Windows.Forms.Screen
             .FromPoint(new System.Drawing.Point(x, y)).WorkingArea;
         int left = Math.Clamp(x - sizePx / 2, area.Left, Math.Max(area.Left, area.Right - sizePx));
