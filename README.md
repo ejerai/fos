@@ -42,6 +42,6 @@ by me. FOS itself contains no AI and makes no network calls.
 
 MIT, see `LICENSE`. Third-party components: see `THIRD-PARTY-NOTICES.md`.
 
-## Learn
+## .NET
 Requirements: Windows 10 (1903+) or 11 and the .NET 10 SDK.
 To make a release package: `powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 1.0.0`
