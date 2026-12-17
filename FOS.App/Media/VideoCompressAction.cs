@@ -1,3 +1,4 @@
+using System.IO;
 using FOS.Core;
 using Windows.Media.MediaProperties;
 using Windows.Media.Transcoding;
