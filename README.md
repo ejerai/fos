@@ -1,41 +1,47 @@
-Compress to a size limit in KB (200 KB, 500 KB, 1 MB or custom) · Word to PDF · Clean Metadata
-(removes GPS and camera info from JPG/PNG without re-encoding) · Watermark for copies of identity
-documents · English interface · custom tray icon and animated logo · single-instance guard ·
-49 unit tests.
+# FOS — A Radial Action Menu for Everyday Files on Windows
 
-## How to use
+Hold **Alt** and click a file in Windows File Explorer. A radial menu opens at the cursor with only the
+actions that fit the selected files. Results are saved **beside** the original and never overwrite it.
 
-1. Select one or more files in File Explorer.
-2. Hold **Alt** and click the selection.
-3. Pick an action from the ring. The new file appears beside the original.
+FOS works 100% offline: no accounts, no telemetry, no AI inside the product.
 
-Double-click the tray icon to open Settings (savings target or size limit, watermark text).
+[Optional: add a screenshot or short GIF here, for example docs/screenshots/menu.png]
 
-## Build and run
+## What it can do
 
-Requirements: Windows 10/11 and the .NET 10 SDK.
+| Selected files | Actions |
+|---|---|
+| Images (JPG, PNG, WebP) | Compress (by percent or to a size limit) · convert between JPG/PNG/WebP · images to one PDF · clean metadata (GPS, camera info) · watermark |
+| PDF | Compress · to Word · merge several PDFs · split into pages · extract chosen pages |
+| Word, Excel, PowerPoint | Compress (the images inside) · Word to PDF |
+| Video (MP4, MKV, MOV, ...) | Compress to a percent or to a size limit (uses the Windows video encoder) |
+| Anything | Copy path · open folder |
 
-```
-dotnet build
-dotnet test
-dotnet run --project FOS.App
-```
+The menu shows up to six actions. Double-click the tray icon to open Settings: savings target or size limit
+(for example 200 KB, 500 KB, 1 MB), watermark text, and start with Windows.
 
-Word to PDF and PDF to Word need Microsoft Word installed (Word to PDF can fall back to LibreOffice).
+## Download
+
+Get the latest `FOS-x.y.z-win-x64.zip` from the **Releases** page, unzip it and run `FOS.App.exe`.
+No installation and no .NET needed.
+
+Windows may show "Windows protected your PC" because the app is not code-signed. Choose
+**More info → Run anyway**. You can verify the download with the `.sha256` file.
 
 ## Privacy
 
-All processing is local. The only log is `%TEMP%\fos.log`, which records action names, item counts and
-timings in milliseconds. It never stores file names, paths or contents.
+Everything runs on your PC. The only log is `%TEMP%\fos.log`, which records action names, item counts and
+timings, never file names, paths or contents.
 
-## Known limitations
+## Built with AI assistance
 
-- PDF compression only re-encodes JPEG images (RGB or gray). PDFs without them are left untouched and FOS says so.
-- PDF to Word keeps text for text-based PDFs; scanned PDFs become page images and may need manual cleanup.
-- Some portal limits cannot be met when a document is mostly text; FOS then reports "limit not reached".
-- Tested on: Windows 11 **[ISI: add Windows 10 only if you really tested it]**.
-- Security software may ask about the low-level mouse hook. It only detects Alt + click, never logs keys, and uses no network.
+Most of the code was written with **Claude** (Anthropic) as a coding assistant, then built, run and tested
+by me. FOS itself contains no AI and makes no network calls.
 
 ## License
 
 MIT, see `LICENSE`. Third-party components: see `THIRD-PARTY-NOTICES.md`.
+
+## Learn
+Requirements: Windows 10 (1903+) or 11 and the .NET 10 SDK.
+To make a release package: `powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 1.0.0`

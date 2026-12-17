@@ -46,6 +46,7 @@ public partial class SettingsWindow : Window
         TargetSlider.Value = store.Current.TargetPercent;
         SizeBox.Text = store.Current.MaxSizeKb.ToString();
         WatermarkBox.Text = store.WatermarkText;
+        StartupBox.IsChecked = StartupRegistration.IsEnabled;
 
         _loading = false;
         Refresh();
@@ -128,6 +129,8 @@ public partial class SettingsWindow : Window
             s.WatermarkText = WatermarkBox.Text;
         });
 
+        StartupRegistration.Set(StartupBox.IsChecked == true);
+        
         Close();
     }
 }
