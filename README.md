@@ -5,8 +5,6 @@ actions that fit the selected files. Results are saved **beside** the original a
 
 FOS works 100% offline: no accounts, no telemetry, no AI inside the product.
 
-[Optional: add a screenshot or short GIF here, for example docs/screenshots/menu.png]
-
 ## What it can do
 
 | Selected files | Actions |
