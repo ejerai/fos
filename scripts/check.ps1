@@ -83,6 +83,17 @@ foreach ($d in "LICENSE", "THIRD-PARTY-NOTICES.md", "README.md") {
     if (Test-Path "$root/$d") { Ok $d } else { Warn "missing $d" }
 }
 
+$dupPackages = 0
+foreach ($p in @($files | Where-Object { $_.Extension -eq ".csproj" })) {
+    $xml = Get-Content $p.FullName -Raw
+    $names = @([regex]::Matches($xml, '<PackageReference\s+Include="([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+    foreach ($d in @($names | Group-Object | Where-Object { $_.Count -gt 1 })) {
+        Fail ("{0} lists package '{1}' {2} times (remove the extra line)" -f $p.Name, $d.Name, $d.Count)
+        $dupPackages++
+    }
+}
+if ($dupPackages -eq 0) { Ok "no package is listed twice in a .csproj" }
+
 # --------------------------------------------------------- misplaced files
 Head "Files in the wrong place"
 $expectedRoot = "App.xaml", "App.xaml.cs", "AssemblyInfo.cs", "CopyPathAction.cs", "FOS.App.csproj"
@@ -136,6 +147,20 @@ if ($branch) {
 } else { Warn "this folder is not a git repository" }
 
 # -------------------------------------------------------------- build + test
+function Read-Tests($text) {
+    $m = [regex]::Match($text, "total: (\d+), failed: (\d+), succeeded: (\d+)")
+    if ($m.Success) { return @{ Total = [int]$m.Groups[1].Value; Failed = [int]$m.Groups[2].Value } }
+
+    $totals = [regex]::Matches($text, "Total:\s+(\d+)")
+    $fails = [regex]::Matches($text, "Failed:\s+(\d+)")
+    if ($totals.Count -gt 0) {
+        $sum = 0; foreach ($x in $totals) { $sum += [int]$x.Groups[1].Value }
+        $bad = 0; foreach ($x in $fails) { $bad += [int]$x.Groups[1].Value }
+        return @{ Total = $sum; Failed = $bad }
+    }
+    return $null
+}
+
 if ($Build) {
     Head "Build and tests"
     $out = dotnet build -v q 2>&1 | Out-String
@@ -146,10 +171,13 @@ if ($Build) {
     } else {
         Ok "the build succeeded"
         $t = dotnet test --no-build 2>&1 | Out-String
-        $m = [regex]::Match($t, 'total: (\d+), failed: (\d+), succeeded: (\d+)')
-        if (-not $m.Success) { Warn "could not read the test summary" }
-        elseif ($m.Groups[2].Value -eq "0") { Ok ("tests: {0} passed" -f $m.Groups[3].Value) }
-        else { Fail ("tests: {0} failed out of {1}" -f $m.Groups[2].Value, $m.Groups[1].Value) }
+        $exit = $LASTEXITCODE
+        $r = Read-Tests $t
+        if ($exit -ne 0) {
+            if ($r) { Fail ("tests: {0} failed out of {1}" -f $r.Failed, $r.Total) } else { Fail "tests failed (exit code $exit)" }
+        }
+        elseif ($r) { Ok ("tests: {0} passed" -f $r.Total) }
+        else { Ok "tests passed (exit code 0)" }
     }
 }
 

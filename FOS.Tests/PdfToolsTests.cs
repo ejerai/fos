@@ -1,4 +1,5 @@
-using FOS.Core;
+﻿using FOS.Core;
+using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using Xunit;
@@ -28,8 +29,8 @@ public class PdfToolsTests : IDisposable
         foreach (var width in widths)
         {
             var page = document.AddPage();
-            page.Width = width;
-            page.Height = 400;
+            page.Width = XUnit.FromPoint(width);
+            page.Height = XUnit.FromPoint(400);
         }
 
         document.Save(path);

@@ -1,4 +1,4 @@
-using FOS.Core;
+﻿using FOS.Core;
 using Xunit;
 
 namespace FOS.Tests;
@@ -38,7 +38,7 @@ public class PdfPageRangeTests
         var result = PdfPageRange.Parse(text, 10);
 
         Assert.NotNull(result.Error);
-        Assert.Equal(0, result.Pages.Count);
+        Assert.Empty(result.Pages);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using FOS.Core;
+﻿using FOS.Core;
 using Xunit;
 
 namespace FOS.Tests;
@@ -26,7 +26,7 @@ public class NewFilesTests : IDisposable
         var snapshot = NewFiles.Snapshot(_dir);
 
         Assert.Equal(2, snapshot.Count);
-        Assert.True(snapshot.Contains(Path.Combine(_dir, "photo.jpg")));
+        Assert.Contains(Path.Combine(_dir, "photo.jpg"), snapshot);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class NewFilesTests : IDisposable
     {
         var missing = Path.Combine(_dir, "nope");
 
-        Assert.Equal(0, NewFiles.Snapshot(missing).Count);
+        Assert.Empty(NewFiles.Snapshot(missing));
         Assert.Null(NewFiles.FirstNew(missing, new HashSet<string>()));
     }
 }
