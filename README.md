@@ -1,6 +1,6 @@
 ![build](https://github.com/ejerai/fos/actions/workflows/build.yml/badge.svg)
 # FOS — A Radial Action Menu for Everyday Files on Windows
-
+<img width="1897" height="911" alt="gdgoc-stack-semifinalist" src="https://github.com/user-attachments/assets/1d456c30-602e-4ab3-828d-ca93327f7991" />
 Hold **Alt** and click a file in Windows File Explorer. A radial menu opens at the cursor with only the
 actions that fit the selected files. Results are saved **beside** the original and never overwrite it.
 
@@ -44,5 +44,3 @@ MIT, see `LICENSE`. Third-party components: see `THIRD-PARTY-NOTICES.md`.
 ## .NET
 Requirements: Windows 10 (1903+) or 11 and the .NET 10 SDK.
 To make a release package: `powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 1.0.0`
-
-<img width="1897" height="911" alt="gdgoc-stack-semifinalist" src="https://github.com/user-attachments/assets/1d456c30-602e-4ab3-828d-ca93327f7991" />
