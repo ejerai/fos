@@ -44,3 +44,5 @@ MIT, see `LICENSE`. Third-party components: see `THIRD-PARTY-NOTICES.md`.
 ## .NET
 Requirements: Windows 10 (1903+) or 11 and the .NET 10 SDK.
 To make a release package: `powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 1.0.0`
+
+<img width="1897" height="911" alt="gdgoc-stack-semifinalist" src="https://github.com/user-attachments/assets/1d456c30-602e-4ab3-828d-ca93327f7991" />
