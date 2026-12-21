@@ -1,5 +1,6 @@
 ﻿using FOS.Core;
 using PdfSharp.Drawing;
+using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using Xunit;
@@ -91,3 +92,4 @@ public class PdfToolsTests : IDisposable
         Assert.Contains("fake.pdf", error.Message);
     }
 }
+

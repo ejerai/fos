@@ -77,3 +77,4 @@ public class NewFilesTests : IDisposable
         Assert.Null(NewFiles.FirstNew(missing, new HashSet<string>()));
     }
 }
+
