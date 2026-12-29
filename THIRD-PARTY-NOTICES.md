@@ -16,6 +16,7 @@ FOS uses the following components under their own licenses.
 |---|---|---|
 | Microsoft Word | Word to PDF and PDF to Word | Called through COM; not distributed with FOS |
 | LibreOffice | Word to PDF fallback when Word is missing | Started as a separate process; not distributed with FOS |
+| FFmpeg | Video container conversion (MP4 to MKV and back) and a more exact video compression | Started as a separate process; not distributed with FOS. License depends on the build the user installs (LGPL or GPL) |
 
 ## License note on PDFsharp
 
