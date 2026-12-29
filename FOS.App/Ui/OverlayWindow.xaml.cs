@@ -21,8 +21,7 @@ public partial class OverlayWindow : Window
     private static readonly IntPtr HWND_TOPMOST = new(-1);
 
     private const double Size = 300;
-    private const double RingRadius = 95;
-    private const double BallSize = 48;
+    private const double RingRadius = 98;
     private const double CenterSize = 84;
     private const double BlurMargin = 24;
 
@@ -58,7 +57,7 @@ public partial class OverlayWindow : Window
     private System.Windows.Controls.Image _backdrop = null!;
     private TextBlock _centerText = null!;
     private string _formatText = "FOS";
-    private bool _hovering;
+    private double _reach = RingRadius + 48;
 
     // sends the index of the clicked ball
     public event Action<int>? ItemClicked;
@@ -103,7 +102,7 @@ public partial class OverlayWindow : Window
         if (label is "Images to PDF" or "Merge PDF" or "Split Pages" or "Extract Pages") return Rgb(0xE5, 0x48, 0x3B);
         if (label == "Clean Metadata") return Rgb(0x8B, 0x5C, 0xF6);
         if (label == "Watermark") return Rgb(0xF5, 0xA5, 0x24);
-        return Rgb(0x8A, 0x8A, 0x99);
+        return Rgb(0x6B, 0x6B, 0x7A);
     }
 
     // always visible: orbit ring and the glass circle in the middle
@@ -205,10 +204,33 @@ public partial class OverlayWindow : Window
             : new LinearGradientBrush(Argb(0x3A, 255, 255, 255), Argb(0x10, 255, 255, 255), 55);
     }
 
-    private void SetCenter(string text, bool isLabel)
+    private void SetCenter(string text)
     {
         _centerText.Text = text;
-        _centerText.FontSize = isLabel ? 12.5 : text.Length <= 4 ? 20 : 15;
+        _centerText.FontSize = text.Length <= 4 ? 20 : 15;
+    }
+
+    // bigger balls when there are few actions, never overlapping
+    private static (double Ring, double Ball) Layout(int count)
+    {
+        double ball = count <= 3 ? 80 : count == 4 ? 76 : 72;
+        if (count > 1) ball = Math.Min(ball, 2 * RingRadius * Math.Sin(Math.PI / count) - 8);
+        return (RingRadius, ball);
+    }
+
+    private static bool NeedsDarkText(System.Windows.Media.Color c) =>
+        (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255 > 0.6;
+
+    // shrinks the font until the label fits inside the ball
+    private static void FitText(TextBlock text, double maxWidth, double maxHeight)
+    {
+        for (double size = 12.5; size >= 9; size -= 0.5)
+        {
+            text.FontSize = size;
+            text.Measure(new System.Windows.Size(maxWidth, double.PositiveInfinity));
+
+            if (text.DesiredSize.Height <= maxHeight && text.DesiredSize.Width <= maxWidth + 0.5) return;
+        }
     }
 
     // replaces the balls around the center for the available actions
@@ -217,15 +239,17 @@ public partial class OverlayWindow : Window
         foreach (var element in _balls) Ring.Children.Remove(element);
         _balls.Clear();
 
-        _hovering = false;
-        SetCenter(_formatText, false);
+        SetCenter(_formatText);
 
+        var (ringRadius, ballSize) = Layout(labels.Count);
+        _reach = ringRadius + ballSize / 2 + 8;
         double c = Size / 2;
 
         for (int i = 0; i < labels.Count; i++)
         {
             string label = labels[i];
             var accent = AccentFor(label);
+            bool darkText = NeedsDarkText(accent);
             var scale = new ScaleTransform(0.5, 0.5);
 
             var body = new Ellipse
@@ -250,19 +274,34 @@ public partial class OverlayWindow : Window
 
             var shine = new Ellipse
             {
-                Width = BallSize * 0.58,
-                Height = BallSize * 0.34,
+                Width = ballSize * 0.58,
+                Height = ballSize * 0.34,
                 Margin = new Thickness(0, 4, 0, 0),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 VerticalAlignment = System.Windows.VerticalAlignment.Top,
                 IsHitTestVisible = false,
-                Fill = new LinearGradientBrush(Argb(0xA0, 255, 255, 255), Argb(0x00, 255, 255, 255), 90)
+                Fill = new LinearGradientBrush(Argb(0x90, 255, 255, 255), Argb(0x00, 255, 255, 255), 90)
             };
+
+            var text = new TextBlock
+            {
+                Text = label,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(darkText ? Rgb(0x1C, 0x1C, 0x1E) : Colors.White),
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = ballSize - 16,
+                IsHitTestVisible = false,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = System.Windows.VerticalAlignment.Center
+            };
+            if (!darkText)
+                text.Effect = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Opacity = 0.35, Color = Colors.Black };
 
             var ball = new Grid
             {
-                Width = BallSize,
-                Height = BallSize,
+                Width = ballSize,
+                Height = ballSize,
                 Opacity = 0,
                 Cursor = System.Windows.Input.Cursors.Hand,
                 RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
@@ -270,34 +309,44 @@ public partial class OverlayWindow : Window
             };
             ball.Children.Add(body);
             ball.Children.Add(shine);
+            ball.Children.Add(text);
 
             int index = i;
+            bool pressed = false;
+
             ball.MouseEnter += (_, _) =>
             {
-                _hovering = true;
                 body.Effect = Glow(accent);
-                SetCenter(label, true);
-                Grow(scale, 1.16);
+                Grow(scale, 1.12);
             };
             ball.MouseLeave += (_, _) =>
             {
-                _hovering = false;
+                pressed = false;
                 body.Effect = NormalShadow();
-                SetCenter(_formatText, false);
                 Grow(scale, 1.0);
+            };
+            ball.MouseLeftButtonDown += (_, _) =>
+            {
+                pressed = true;
+                Grow(scale, 0.95);
             };
             ball.MouseLeftButtonUp += (_, _) =>
             {
+                if (!pressed) return;
+                pressed = false;
                 ItemClicked?.Invoke(index);
                 HideOverlay();
             };
 
             double angle = (-90 + i * 360.0 / labels.Count) * Math.PI / 180.0;
             Place(ball,
-                c + RingRadius * Math.Cos(angle) - BallSize / 2,
-                c + RingRadius * Math.Sin(angle) - BallSize / 2);
+                c + ringRadius * Math.Cos(angle) - ballSize / 2,
+                c + ringRadius * Math.Sin(angle) - ballSize / 2);
             Ring.Children.Add(ball);
             _balls.Add(ball);
+
+            // measured once the ball is in the window, so the Inter font is used
+            FitText(text, ballSize - 16, ballSize * 0.62);
 
             // pop in one by one
             var delay = TimeSpan.FromMilliseconds(30 * i);
@@ -343,7 +392,7 @@ public partial class OverlayWindow : Window
             _formatText = ext.Length == 0 ? "DIR" : ext.Length > 5 ? ext[..5] : ext;
         }
 
-        if (!_hovering) SetCenter(_formatText, false);
+        SetCenter(_formatText);
     }
 
     // x, y = cursor position on screen (pixels)
@@ -453,7 +502,7 @@ public partial class OverlayWindow : Window
         if (!GetWindowRect(hwnd, out var r)) return false;
 
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        double reach = (RingRadius + BallSize / 2 + 8) * scale;
+        double reach = _reach * scale;
         double dx = x - (r.Left + r.Right) / 2.0;
         double dy = y - (r.Top + r.Bottom) / 2.0;
 

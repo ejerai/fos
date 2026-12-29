@@ -12,9 +12,11 @@ FOS works 100% offline: no accounts, no telemetry, no AI inside the product.
 |---|---|
 | Images (JPG, PNG, WebP) | Compress (by percent or to a size limit) · convert between JPG/PNG/WebP · images to one PDF · clean metadata (GPS, camera info) · watermark |
 | PDF | Compress · to Word · merge several PDFs · split into pages · extract chosen pages |
-| Word, Excel, PowerPoint | Compress (the images inside) · Word to PDF |
-| Video (MP4, MKV, MOV, ...) | Compress to a percent or to a size limit (uses the Windows video encoder) |
+| Word, PowerPoint | Compress (the images inside) · Word to PDF |
 | Anything | Copy path · open folder |
+| Excel (.xlsx) | Compress · To CSV |
+| CSV | Compress (zip) · To PDF |
+| Video | To MKV / To MP4 (needs FFmpeg for container changes) |
 
 The menu shows up to six actions. Double-click the tray icon to open Settings: savings target or size limit
 (for example 200 KB, 500 KB, 1 MB), watermark text, and start with Windows.
