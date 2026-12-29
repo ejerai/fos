@@ -17,6 +17,8 @@ FOS works 100% offline: no accounts, no telemetry, no AI inside the product.
 | CSV | Compress (zip) · To PDF |
 | Video | To MKV / To MP4 (needs FFmpeg for container changes) |
 
+run on your own powersell: winget install Gyan.FFmpeg
+
 The menu shows up to six actions. Double-click the tray icon to open Settings: savings target or size limit
 (for example 200 KB, 500 KB, 1 MB), watermark text, and start with Windows.
 
@@ -32,11 +34,6 @@ Windows may show "Windows protected your PC" because the app is not code-signed.
 
 Everything runs on your PC. The only log is `%TEMP%\fos.log`, which records action names, item counts and
 timings, never file names, paths or contents.
-
-## Built with AI assistance
-
-Most of the code was written with **Claude** (Anthropic) as a coding assistant, then built, run and tested
-by me. FOS itself contains no AI and makes no network calls.
 
 ## License
 
