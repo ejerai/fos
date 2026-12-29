@@ -1,6 +1,6 @@
 namespace FOS.Core;
 
-public sealed record VideoPlan(int Width, int Height, int VideoBitrate, int AudioBitrate, bool Feasible);
+public sealed record VideoPlan(int Width, int Height, int VideoBitrate, int AudioBitrate, bool Feasible, bool Clamped = false);
 
 public static class VideoPlanner
 {
@@ -22,8 +22,9 @@ public static class VideoPlanner
         int audio = totalBps >= 400_000 ? 128_000 : 64_000;
         double videoBps = totalBps - audio;
 
-        if (videoBps < MinVideoBitrate)
-            return new VideoPlan(width, height, 0, audio, false);
+        // a goal below the lowest useful bitrate is still tried at that bitrate
+        bool clamped = videoBps < MinVideoBitrate;
+        if (clamped) videoBps = MinVideoBitrate;
 
         double aspect = (double)width / height;
 
@@ -41,7 +42,7 @@ public static class VideoPlanner
             }
         }
 
-        return new VideoPlan(Even(chosen * aspect), Even(chosen), (int)videoBps, audio, true);
+        return new VideoPlan(Even(chosen * aspect), Even(chosen), (int)videoBps, audio, true, clamped);
     }
 
     private static int Even(double value) => Math.Max(2, (int)(Math.Round(value / 2) * 2));
