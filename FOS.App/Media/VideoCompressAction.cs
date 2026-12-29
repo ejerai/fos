@@ -9,14 +9,15 @@ namespace FOS.App;
 public sealed class VideoCompressAction : IFileAction
 {
     private static readonly HashSet<string> Extensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".m4v", ".wmv", ".avi" };
-
-    private enum Status { Saved, Within, TooSmall, NotSmaller }
-
-    private sealed record Outcome(Status Status, long Before, long After, string Name, long GoalBytes);
+        new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".m4v", ".wmv", ".avi", ".webm" };
 
     // percent 0 to 100 of the video being converted
     public static event Action<int>? ProgressChanged;
+
+    static VideoCompressAction()
+    {
+        VideoProgress.Changed += percent => ProgressChanged?.Invoke(percent);
+    }
 
     private readonly Func<CompressGoal> _goal;
 
@@ -33,7 +34,7 @@ public sealed class VideoCompressAction : IFileAction
     public async Task<ActionResult> RunAsync(IReadOnlyList<string> paths)
     {
         var goal = _goal();
-        var results = new List<Outcome>();
+        var results = new List<VideoResult>();
 
         foreach (var path in paths)
         {
@@ -47,59 +48,47 @@ public sealed class VideoCompressAction : IFileAction
             }
         }
 
-        return Summarize(results, goal);
+        return VideoSummary.Build(results, goal);
     }
 
-    private static ActionResult Summarize(List<Outcome> results, CompressGoal goal)
+    private static async Task<VideoResult> CompressOne(string path, CompressGoal goal)
     {
-        var saved = results.Where(r => r.Status == Status.Saved).ToList();
+        var ffmpeg = ToolLocator.FindFfmpeg();
+        string? ffmpegError = null;
 
-        if (saved.Count == 0)
+        // ffmpeg reads more formats and lands closer to the goal; the Windows encoder needs nothing installed
+        if (ffmpeg != null)
         {
-            string message;
-
-            if (results.All(r => r.Status == Status.Within))
-                message = results.Count == 1 ? $"Already under {goal.LimitText}" : $"All videos are already under {goal.LimitText}";
-            else if (results.All(r => r.Status == Status.TooSmall))
-                message = "This video cannot be shrunk that much";
-            else
-                message = results.Count == 1 ? "Already small enough, nothing saved" : "All videos are already small enough, nothing saved";
-
-            return new ActionResult(false, message);
+            try
+            {
+                return await FfmpegVideo.CompressAsync(ffmpeg, path, goal);
+            }
+            catch (Exception ex)
+            {
+                ffmpegError = ex.Message;
+            }
         }
 
-        long before = saved.Sum(r => r.Before);
-        long after = saved.Sum(r => r.After);
-        int percent = (int)Math.Round(100.0 * (before - after) / before);
-        string sizes = $"{FileNaming.FormatSize(before)} → {FileNaming.FormatSize(after)}, saved {percent}%";
-
-        if (goal.Mode == GoalMode.Percent)
+        try
         {
-            if (percent < goal.Value - 3) sizes += $", target {goal.Value}% not reached";
+            return await CompressWithWindows(path, goal);
         }
-        else
+        catch (Exception ex)
         {
-            int over = saved.Count(r => r.After > r.GoalBytes);
-            if (over > 0)
-                sizes += saved.Count == 1 ? $", limit {goal.LimitText} not reached" : $", {over} still above {goal.LimitText}";
+            var reason = ffmpegError ?? ex.Message;
+            var hint = ffmpeg == null ? " " + ToolLocator.FfmpegHint : "";
+            throw new InvalidOperationException($"Could not compress this video ({reason}).{hint}");
         }
-
-        if (results.Count == 1)
-            return new ActionResult(true, $"{saved[0].Name} ({sizes})");
-
-        int skipped = results.Count - saved.Count;
-        string tail = skipped > 0 ? $", {skipped} skipped" : "";
-        return new ActionResult(true, $"{saved.Count} videos compressed ({sizes}){tail}");
     }
 
-    private static async Task<Outcome> CompressOne(string path, CompressGoal goal)
+    private static async Task<VideoResult> CompressWithWindows(string path, CompressGoal goal)
     {
         var fileName = Path.GetFileName(path);
         long before = new FileInfo(path).Length;
         long goalBytes = goal.GoalBytes(before);
 
         if (goal.AlreadyMet(before))
-            return new Outcome(Status.Within, before, before, fileName, goalBytes);
+            return new VideoResult(VideoStatus.Within, before, before, fileName, goalBytes);
 
         var source = await StorageFile.GetFileFromPathAsync(path);
         var properties = await source.Properties.GetVideoPropertiesAsync();
@@ -108,15 +97,18 @@ public sealed class VideoCompressAction : IFileAction
         if (sourceProfile?.Video == null)
             throw new InvalidOperationException("This video format is not supported");
 
+        // the frame rate ratio is copied as it is, odd ratios make the encoder fail
         var rate = sourceProfile.Video.FrameRate;
-        double fps = rate.Denominator == 0 ? 30 : (double)rate.Numerator / rate.Denominator;
+        uint numerator = rate.Denominator == 0 ? 30u : rate.Numerator;
+        uint denominator = rate.Denominator == 0 ? 1u : rate.Denominator;
 
         var plan = VideoPlanner.Plan(
             properties.Duration.TotalSeconds,
-            (int)sourceProfile.Video.Width, (int)sourceProfile.Video.Height, fps, goalBytes);
+            (int)sourceProfile.Video.Width, (int)sourceProfile.Video.Height,
+            (double)numerator / denominator, goalBytes);
 
         if (!plan.Feasible)
-            return new Outcome(Status.TooSmall, before, before, fileName, goalBytes);
+            return new VideoResult(VideoStatus.NotSmaller, before, before, fileName, goalBytes);
 
         var dir = Path.GetDirectoryName(path) ?? "";
         var name = Path.GetFileNameWithoutExtension(path) + "-compressed.mp4";
@@ -129,11 +121,11 @@ public sealed class VideoCompressAction : IFileAction
         {
             for (int attempt = 0; attempt < 2; attempt++)
             {
-                await Transcode(source, outPath, plan, videoBitrate, fps);
+                await Transcode(source, outPath, plan, videoBitrate, numerator, denominator);
                 after = new FileInfo(outPath).Length;
 
                 // one more try when the first result is clearly above the goal
-                if (after <= goalBytes * 1.03 || attempt == 1) break;
+                if (after <= goalBytes * 1.03 || attempt == 1 || plan.Clamped) break;
 
                 videoBitrate = (int)(videoBitrate * (goalBytes / (double)after) * 0.95);
                 if (videoBitrate < VideoPlanner.MinVideoBitrate) break;
@@ -148,20 +140,21 @@ public sealed class VideoCompressAction : IFileAction
         if (!goal.Accepts(before, after))
         {
             File.Delete(outPath);
-            return new Outcome(Status.NotSmaller, before, before, fileName, goalBytes);
+            return new VideoResult(VideoStatus.NotSmaller, before, before, fileName, goalBytes);
         }
 
-        return new Outcome(Status.Saved, before, after, Path.GetFileName(outPath), goalBytes);
+        return new VideoResult(VideoStatus.Saved, before, after, Path.GetFileName(outPath), goalBytes);
     }
 
-    private static async Task Transcode(StorageFile source, string outPath, VideoPlan plan, int videoBitrate, double fps)
+    private static async Task Transcode(
+        StorageFile source, string outPath, VideoPlan plan, int videoBitrate, uint rateNumerator, uint rateDenominator)
     {
         var profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD720p);
         profile.Video.Width = (uint)plan.Width;
         profile.Video.Height = (uint)plan.Height;
         profile.Video.Bitrate = (uint)videoBitrate;
-        profile.Video.FrameRate.Numerator = (uint)Math.Round(fps * 1000);
-        profile.Video.FrameRate.Denominator = 1000;
+        profile.Video.FrameRate.Numerator = rateNumerator;
+        profile.Video.FrameRate.Denominator = rateDenominator;
         profile.Audio.Bitrate = (uint)plan.AudioBitrate;
 
         var folder = await StorageFolder.GetFolderFromPathAsync(Path.GetDirectoryName(outPath)!);
@@ -174,7 +167,7 @@ public sealed class VideoCompressAction : IFileAction
             throw new InvalidOperationException("Windows cannot convert this video (" + prepared.FailureReason + ")");
 
         var operation = prepared.TranscodeAsync();
-        operation.Progress = (_, percent) => ProgressChanged?.Invoke((int)percent);
+        operation.Progress = (_, percent) => VideoProgress.Report((int)percent);
         await operation;
     }
 }
