@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -47,10 +47,11 @@ public partial class App : System.Windows.Application
             args.Handled = true;
         };
 
-        // order here is the order of the buttons on the ring
+        // order here is the order of the balls on the ring
         _registry.Register(new CompressImageAction(() => _settings.Goal));
         _registry.Register(new CompressOfficeAction(() => _settings.Goal));
         _registry.Register(new CompressPdfAction(() => _settings.Goal));
+        _registry.Register(new CompressCsvAction(() => _settings.Goal));
         _registry.Register(new VideoCompressAction(() => _settings.Goal));
         _registry.Register(new ConvertImageAction("png"));
         _registry.Register(new ConvertImageAction("jpg"));
@@ -60,6 +61,10 @@ public partial class App : System.Windows.Application
         _registry.Register(new WatermarkAction(() => _settings.WatermarkText));
         _registry.Register(new PdfToWordAction());
         _registry.Register(new WordToPdfAction());
+        _registry.Register(new XlsxToCsvAction());
+        _registry.Register(new CsvToPdfAction());
+        _registry.Register(new ConvertVideoAction("mkv"));
+        _registry.Register(new ConvertVideoAction("mp4"));
         _registry.Register(new MergePdfAction());
         _registry.Register(new SplitPdfAction());
         _registry.Register(new ExtractPdfPagesAction(AskPageRange));
