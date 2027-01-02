@@ -1,0 +1,29 @@
+<Window x:Class="FOS.App.VideoToolsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FOS"
+        Width="500"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Topmost="True"
+        Icon="pack://application:,,,/Assets/fos.ico"
+        FontFamily="pack://application:,,,/Assets/Fonts/#Inter"
+        Background="{DynamicResource Brush.Window}">
+    <StackPanel Margin="36,32,36,32">
+        <TextBlock Text="Add video tools?" Style="{StaticResource Title}" FontSize="22"/>
+        <TextBlock Style="{StaticResource Body}" Margin="0,14,0,0"
+                   Text="FOS can compress videos and convert MKV to MP4. To do this it uses FFmpeg, a free and widely trusted open-source program."/>
+        <TextBlock Style="{StaticResource Muted}" Margin="0,12,0,0"
+                   Text="It is a one-time download of about 100 MB, installed for your Windows account only. Your files never leave this PC."/>
+        <TextBlock x:Name="StatusText" Style="{StaticResource Body}" Margin="0,18,0,0" Visibility="Collapsed"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,28,0,0">
+            <Button x:Name="LaterButton" Content="Not now" Style="{StaticResource GhostButton}" Margin="0,0,10,0" Click="OnLaterClick"/>
+            <Button x:Name="ManualButton" Content="Download page" Style="{StaticResource GhostButton}" Margin="0,0,10,0"
+                    Visibility="Collapsed" Click="OnManualClick"/>
+            <Button x:Name="InstallButton" Content="Install now" Style="{StaticResource PrimaryButton}" Click="OnInstallClick"/>
+        </StackPanel>
+        <TextBlock Style="{StaticResource Muted}" Margin="0,18,0,0"
+                   Text="You can add video tools at any time in Settings, under Video tools."/>
+    </StackPanel>
+</Window>
