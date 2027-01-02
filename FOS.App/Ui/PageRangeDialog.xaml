@@ -9,7 +9,7 @@
         Topmost="True"
         Icon="pack://application:,,,/Assets/fos.ico"
         FontFamily="pack://application:,,,/Assets/Fonts/#Inter"
-        Background="#12121A">
+        Background="{DynamicResource Brush.Window}">
     <Window.Resources>
         <Style x:Key="DialogButton" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
@@ -24,7 +24,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Box"
                                 Background="{TemplateBinding Background}"
-                                BorderBrush="#7C6CFF"
+                                BorderBrush="{DynamicResource Brush.Accent}"
                                 BorderThickness="1"
                                 CornerRadius="19"
                                 Padding="18,0">
@@ -44,16 +44,16 @@
         </Style>
     </Window.Resources>
     <StackPanel Margin="24">
-        <TextBlock x:Name="PromptText" Foreground="White" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-        <TextBlock Text="Examples: 1-3, 5, 8-" Foreground="#A0A0B0" FontSize="12" Margin="0,6,0,12"/>
+        <TextBlock x:Name="PromptText" Foreground="{DynamicResource Brush.Text}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock Text="Examples: 1-3, 5, 8-" Foreground="{DynamicResource Brush.Muted}" FontSize="12" Margin="0,6,0,12"/>
         <TextBox x:Name="RangeBox" Padding="8,6" FontSize="14"
-                 Background="#1E1E28" Foreground="White" CaretBrush="White" BorderBrush="#7C6CFF"
+                 Background="{DynamicResource Brush.Field}" Foreground="{DynamicResource Brush.Text}" CaretBrush="{DynamicResource Brush.Text}" BorderBrush="{DynamicResource Brush.FieldBorder}"
                  TextChanged="OnTextChanged"/>
         <TextBlock x:Name="ErrorText" Foreground="#FF7B72" FontSize="12" Margin="0,8,0,0" MinHeight="18" TextWrapping="Wrap"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Cancel" IsCancel="True" Style="{StaticResource DialogButton}" Background="#2C2C34"/>
+            <Button Content="Cancel" IsCancel="True" Style="{StaticResource DialogButton}" Background="{DynamicResource Brush.Field}" Foreground="{DynamicResource Brush.Text}"/>
             <Button x:Name="OkButton" Content="Extract" IsDefault="True" Style="{StaticResource DialogButton}"
-                    Background="#7C6CFF" Click="OnOkClick"/>
+                    Background="{DynamicResource Brush.Accent}" Click="OnOkClick"/>
         </StackPanel>
     </StackPanel>
 </Window>
