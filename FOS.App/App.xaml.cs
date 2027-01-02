@@ -5,6 +5,7 @@ using System.Windows.Forms;
 using System.Windows.Threading;
 using FOS.Core;
 using FOS.Core.Actions;
+using Microsoft.Win32;
 
 namespace FOS.App;
 
@@ -40,6 +41,9 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        ThemeManager.Apply(_settings.Current.Theme);
+        SystemEvents.UserPreferenceChanged += OnSystemPreferenceChanged;
+
         // log only the error type, never paths
         DispatcherUnhandledException += (_, args) =>
         {
@@ -63,7 +67,6 @@ public partial class App : System.Windows.Application
         _registry.Register(new WordToPdfAction());
         _registry.Register(new XlsxToCsvAction());
         _registry.Register(new CsvToPdfAction());
-        _registry.Register(new ConvertVideoAction("mkv"));
         _registry.Register(new ConvertVideoAction("mp4"));
         _registry.Register(new MergePdfAction());
         _registry.Register(new SplitPdfAction());
@@ -92,6 +95,7 @@ public partial class App : System.Windows.Application
 
         _overlay = new OverlayWindow();
         _overlay.ItemClicked += RunAction;
+        _overlay.StyleProvider = () => _settings.Current.RadialStyle;
 
         _hook = new MouseHook();
 
@@ -123,7 +127,31 @@ public partial class App : System.Windows.Application
         };
         _focusWatch.Start();
 
-        if (_settings.IsFirstRun) OpenSettings(true);
+        if (_settings.IsFirstRun)
+        {
+            ShowVideoPrompt();
+            OpenSettings(true);
+        }
+    }
+
+    // follows Windows when the theme is set to System
+    private void OnSystemPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category != UserPreferenceCategory.General) return;
+
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (_settings.Current.Theme == ThemeModes.System) ThemeManager.Apply(ThemeModes.System);
+        });
+    }
+
+    // a one-time question: video tools are optional and only downloaded when the person agrees
+    private void ShowVideoPrompt()
+    {
+        if (_settings.Current.VideoPromptShown || VideoTools.IsInstalled) return;
+
+        _settings.Update(s => s.VideoPromptShown = true);
+        new VideoToolsDialog().ShowDialog();
     }
 
     private static Icon LoadTrayIcon()
@@ -288,6 +316,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(System.Windows.ExitEventArgs e)
     {
+        SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged;
         _hook?.Dispose();
         _tray?.Dispose();
 
