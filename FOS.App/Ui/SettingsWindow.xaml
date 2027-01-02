@@ -2,97 +2,210 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:FOS.App"
-        Title="FOS"
-        Width="460"
-        SizeToContent="Height"
-        ResizeMode="NoResize"
+        Title="FOS Settings"
+        Width="960"
+        Height="660"
+        MinWidth="880"
+        MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/Assets/fos.ico"
         FontFamily="pack://application:,,,/Assets/Fonts/#Inter"
-        Background="#12121A">
-    <Window.Resources>
-        <Style x:Key="PillButton" TargetType="Button">
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Height" Value="44"/>
-            <Setter Property="Margin" Value="4"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Box"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="#7C6CFF"
-                                BorderThickness="1"
-                                CornerRadius="22">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="Opacity" Value="0.85"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
-    <StackPanel Margin="28">
-        <Grid Margin="0,0,0,20">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <local:LogoIntro Width="72" Height="72" Margin="0,0,16,0" VerticalAlignment="Center"/>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock x:Name="TitleText" Text="Settings" FontSize="24" FontWeight="Bold" Foreground="White"/>
-                <TextBlock x:Name="SubtitleText" Margin="0,6,0,0" Foreground="#A0A0B0" FontSize="13" TextWrapping="Wrap"
-                           Text="Choose how FOS should shrink images and documents."/>
-            </StackPanel>
-        </Grid>
+        Background="{DynamicResource Brush.Window}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Text="Compression goal" Foreground="White" FontSize="15" FontWeight="SemiBold"/>
-        <UniformGrid Rows="1" Margin="-4,12,-4,8">
-            <Button x:Name="PercentModeButton" Content="Savings %" Style="{StaticResource PillButton}" Click="OnModeClick"/>
-            <Button x:Name="SizeModeButton" Content="Max size" Style="{StaticResource PillButton}" Click="OnModeClick"/>
-        </UniformGrid>
+        <!-- sidebar -->
+        <Border Background="{DynamicResource Brush.Sidebar}">
+            <DockPanel Margin="20,28,20,22">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,30">
+                    <local:LogoIntro Width="46" Height="46"/>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="FOS" Style="{StaticResource Title}" FontSize="20"/>
+                        <TextBlock x:Name="VersionText" Text="Version 1.0.0" Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="100% offline · open source" Style="{StaticResource Muted}" Margin="10,0,0,0"/>
+                <StackPanel>
+                    <RadioButton x:Name="NavGeneral" Content="General" Style="{StaticResource NavButton}" IsChecked="True" Checked="OnNavChecked"/>
+                    <RadioButton x:Name="NavCompression" Content="Compression" Style="{StaticResource NavButton}" Checked="OnNavChecked"/>
+                    <RadioButton x:Name="NavMenu" Content="Radial menu" Style="{StaticResource NavButton}" Checked="OnNavChecked"/>
+                    <RadioButton x:Name="NavVideo" Content="Video tools" Style="{StaticResource NavButton}" Checked="OnNavChecked"/>
+                    <RadioButton x:Name="NavAbout" Content="About" Style="{StaticResource NavButton}" Checked="OnNavChecked"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-        <StackPanel x:Name="PercentPanel">
-            <UniformGrid Rows="1" Margin="-4,4,-4,8">
-                <Button x:Name="LightButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
-                <Button x:Name="BalancedButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
-                <Button x:Name="StrongButton" Style="{StaticResource PillButton}" Click="OnPresetClick"/>
-            </UniformGrid>
-            <Slider x:Name="TargetSlider" TickFrequency="5" IsSnapToTickEnabled="True"
-                    Margin="0,12,0,0" ValueChanged="OnTargetChanged"/>
-            <TextBlock x:Name="TargetText" Margin="0,10,0,0" Foreground="White" FontSize="14" FontWeight="SemiBold"/>
-            <TextBlock x:Name="DetailText" Margin="0,4,0,0" Foreground="#A0A0B0" FontSize="12" TextWrapping="Wrap"/>
-        </StackPanel>
+        <!-- pages -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="48,40,48,40" MaxWidth="720" HorizontalAlignment="Left">
 
-        <StackPanel x:Name="SizePanel" Visibility="Collapsed">
-            <UniformGrid Rows="1" Margin="-4,4,-4,8">
-                <Button x:Name="SmallButton" Style="{StaticResource PillButton}" Click="OnSizePresetClick"/>
-                <Button x:Name="MediumButton" Style="{StaticResource PillButton}" Click="OnSizePresetClick"/>
-                <Button x:Name="LargeButton" Style="{StaticResource PillButton}" Click="OnSizePresetClick"/>
-            </UniformGrid>
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <TextBlock Text="Custom limit (KB)" Foreground="White" FontSize="14" VerticalAlignment="Center"/>
-                <TextBox x:Name="SizeBox" Width="110" Margin="12,0,0,0" Padding="8,6" FontSize="13"
-                         Background="#1E1E28" Foreground="White" CaretBrush="White" BorderBrush="#7C6CFF"
-                         TextChanged="OnSizeTextChanged"/>
-            </StackPanel>
-            <TextBlock x:Name="SizeDetailText" Margin="0,8,0,0" Foreground="#A0A0B0" FontSize="12" TextWrapping="Wrap"/>
-        </StackPanel>
+                <StackPanel x:Name="PageGeneral">
+                    <TextBlock x:Name="GeneralTitle" Text="General" Style="{StaticResource Title}"/>
+                    <TextBlock x:Name="GeneralSubtitle" Text="Appearance and startup." Style="{StaticResource Muted}" Margin="0,6,0,28"/>
 
-        <TextBlock Margin="0,12,0,0" Foreground="#A0A0B0" FontSize="12" TextWrapping="Wrap"
-                   Text="Results may differ. Files that are already small, PNGs, or documents without images may not reach the goal. FOS tells you when a goal is not reached."/>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Quick start" Style="{StaticResource Heading}"/>
+                            <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0"
+                                       Text="Select files in File Explorer, hold Alt and click. The radial menu opens at the cursor and shows only the actions that fit your files."/>
+                        </StackPanel>
+                    </Border>
 
-        <TextBlock Text="Watermark text" Foreground="White" FontSize="15" FontWeight="SemiBold" Margin="0,22,0,0"/>
-        <TextBox x:Name="WatermarkBox" MaxLength="60" Margin="0,8,0,0" Padding="8,6" FontSize="13"
-                 Background="#1E1E28" Foreground="White" CaretBrush="White" BorderBrush="#7C6CFF"/>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Appearance" Style="{StaticResource Heading}"/>
+                            <TextBlock Text="Choose how FOS looks. System follows Windows." Style="{StaticResource Muted}" Margin="0,4,0,16"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="ThemeSystem" Content="System" Tag="system" Style="{StaticResource Segment}" Click="OnThemeClick"/>
+                                <RadioButton x:Name="ThemeLight" Content="Light" Tag="light" Style="{StaticResource Segment}" Click="OnThemeClick"/>
+                                <RadioButton x:Name="ThemeDark" Content="Dark" Tag="dark" Style="{StaticResource Segment}" Click="OnThemeClick"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
-        <Button x:Name="SaveButton" Content="Save" Style="{StaticResource PillButton}" Margin="0,24,0,0"
-                Width="160" HorizontalAlignment="Right" Background="#7C6CFF" Click="OnSaveClick"/>
-    </StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Start with Windows" Style="{StaticResource Heading}"/>
+                                <TextBlock Text="FOS waits quietly in the tray so Alt + click is always ready." Style="{StaticResource Muted}" Margin="0,4,24,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="StartupBox" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Click="OnStartupClick"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="PageCompression" Visibility="Collapsed">
+                    <TextBlock Text="Compression" Style="{StaticResource Title}"/>
+                    <TextBlock Text="How much FOS shrinks images, documents, PDFs and videos." Style="{StaticResource Muted}" Margin="0,6,0,28"/>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Goal" Style="{StaticResource Heading}"/>
+                            <TextBlock Text="Shrink by a percentage, or aim for a maximum file size." Style="{StaticResource Muted}" Margin="0,4,0,16"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="ModePercent" Content="Savings %" Style="{StaticResource Segment}" Click="OnModeClick"/>
+                                <RadioButton x:Name="ModeSize" Content="Max size" Style="{StaticResource Segment}" Click="OnModeClick"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="PercentPanel" Margin="0,22,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="LightChip" Tag="25" Style="{StaticResource Segment}" Click="OnPercentChip"/>
+                                    <RadioButton x:Name="BalancedChip" Tag="50" Style="{StaticResource Segment}" Click="OnPercentChip"/>
+                                    <RadioButton x:Name="StrongChip" Tag="75" Style="{StaticResource Segment}" Click="OnPercentChip"/>
+                                </StackPanel>
+                                <Slider x:Name="TargetSlider" Minimum="10" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True"
+                                        Margin="0,20,0,0" ValueChanged="OnTargetChanged"/>
+                                <TextBlock x:Name="TargetText" Style="{StaticResource Heading}" Margin="0,12,0,0"/>
+                                <TextBlock x:Name="DetailText" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="SizePanel" Margin="0,22,0,0" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="SmallChip" Content="200 KB" Tag="200" Style="{StaticResource Segment}" Click="OnSizeChip"/>
+                                    <RadioButton x:Name="MediumChip" Content="500 KB" Tag="500" Style="{StaticResource Segment}" Click="OnSizeChip"/>
+                                    <RadioButton x:Name="LargeChip" Content="1 MB" Tag="1024" Style="{StaticResource Segment}" Click="OnSizeChip"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                                    <TextBlock Text="Custom limit (KB)" Style="{StaticResource Body}" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="SizeBox" Style="{StaticResource Field}" Width="120" Margin="14,0,0,0" TextChanged="OnSizeTextChanged"/>
+                                </StackPanel>
+                                <TextBlock x:Name="SizeDetailText" Style="{StaticResource Muted}" Margin="0,10,0,0"/>
+                            </StackPanel>
+
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,22,0,0"
+                                       Text="Results can differ. Files that are already small, PNGs, or documents without images may not reach the goal, and FOS tells you when that happens."/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Watermark text" Style="{StaticResource Heading}"/>
+                            <TextBlock Text="Printed across copies of identity documents and other images." Style="{StaticResource Muted}" Margin="0,4,0,14"/>
+                            <TextBox x:Name="WatermarkBox" Style="{StaticResource Field}" MaxLength="60" LostFocus="OnWatermarkLostFocus"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="PageMenu" Visibility="Collapsed">
+                    <TextBlock Text="Radial menu" Style="{StaticResource Title}"/>
+                    <TextBlock Text="Pick the look of the menu that opens when you Alt + click." Style="{StaticResource Muted}" Margin="0,6,0,28"/>
+
+                    <UniformGrid Columns="3">
+                        <RadioButton x:Name="StyleBalls" Tag="balls" Style="{StaticResource ChoiceCard}" Click="OnStyleClick">
+                            <StackPanel>
+                                <Canvas x:Name="PreviewBalls" Width="176" Height="84"/>
+                                <TextBlock Text="Balls" Style="{StaticResource Heading}" Margin="0,14,0,0"/>
+                                <TextBlock Text="Colorful and glossy, like the FOS logo." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="StyleOutline" Tag="outline" Style="{StaticResource ChoiceCard}" Click="OnStyleClick">
+                            <StackPanel>
+                                <Canvas x:Name="PreviewOutline" Width="176" Height="84"/>
+                                <TextBlock Text="Outline" Style="{StaticResource Heading}" Margin="0,14,0,0"/>
+                                <TextBlock Text="Clean dark circles with a colored edge." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="StyleGlass" Tag="glass" Style="{StaticResource ChoiceCard}" Click="OnStyleClick">
+                            <StackPanel>
+                                <Canvas x:Name="PreviewGlass" Width="176" Height="84"/>
+                                <TextBlock Text="Glass" Style="{StaticResource Heading}" Margin="0,14,0,0"/>
+                                <TextBlock Text="Smoked glass with a small color dot." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </UniformGrid>
+
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                               Text="The change applies the next time you open the menu."/>
+                </StackPanel>
+
+                <StackPanel x:Name="PageVideo" Visibility="Collapsed">
+                    <TextBlock Text="Video tools" Style="{StaticResource Title}"/>
+                    <TextBlock Text="Needed to convert MKV to MP4 and to compress videos accurately." Style="{StaticResource Muted}" Margin="0,6,0,28"/>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="VideoDot" Width="10" Height="10" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="VideoStatusText" Style="{StaticResource Heading}" Margin="10,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Body}" Margin="0,14,0,0"
+                                       Text="Video tools use FFmpeg, a free and widely trusted open-source program. It is a one-time download of about 100 MB, installed for your Windows account only. Your files never leave this PC."/>
+                            <TextBlock x:Name="VideoPathText" Style="{StaticResource Muted}" Margin="0,10,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                                <Button x:Name="VideoInstallButton" Content="Install video tools" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Click="OnInstallClick"/>
+                                <Button x:Name="VideoDownloadButton" Content="Download page" Style="{StaticResource GhostButton}" Click="OnDownloadPageClick"/>
+                            </StackPanel>
+                            <TextBlock x:Name="VideoMessage" Style="{StaticResource Muted}" Margin="0,14,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="PageAbout" Visibility="Collapsed">
+                    <TextBlock Text="About" Style="{StaticResource Title}"/>
+                    <TextBlock Text="FOS is free, open source and works offline." Style="{StaticResource Muted}" Margin="0,6,0,28"/>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock x:Name="AboutVersion" Style="{StaticResource Heading}"/>
+                            <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0"
+                                       Text="A radial action menu for everyday files on Windows. Hold Alt and click a file to compress, convert or clean it. Results are saved beside the original and never overwrite it."/>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,12,0,0"
+                                       Text="Released under the MIT license. No accounts, no telemetry, no network calls."/>
+                            <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                                <Button Content="Open GitHub" Style="{StaticResource GhostButton}" Margin="0,0,10,0" Click="OnGitHubClick"/>
+                                <Button Content="Third-party notices" Style="{StaticResource GhostButton}" Click="OnNoticesClick"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </Window>
