@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule:
+      interval: weekly
+    ignore:
+      # 6.5.0 and later are AGPL-3.0, see THIRD-PARTY-NOTICES.md
+      - dependency-name: "PDFsharp"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
