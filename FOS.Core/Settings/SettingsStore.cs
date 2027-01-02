@@ -53,6 +53,10 @@ public sealed class SettingsStore
         var text = (s.WatermarkText ?? "").Trim();
         if (text.Length == 0) text = FosSettings.DefaultWatermark;
         s.WatermarkText = text.Length > MaxWatermarkLength ? text[..MaxWatermarkLength] : text;
+
+        // an unknown value from an edited or newer file falls back to the default
+        if (!ThemeModes.All.Contains(s.Theme)) s.Theme = ThemeModes.System;
+        if (!RadialStyles.All.Contains(s.RadialStyle)) s.RadialStyle = RadialStyles.Balls;
     }
 
     private FosSettings Load()
