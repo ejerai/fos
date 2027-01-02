@@ -25,7 +25,7 @@ jobs:
         run: ./scripts/publish.ps1 -Version ($env:GITHUB_REF_NAME.TrimStart('v'))
 
       - name: Publish the release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             publish/*.zip
