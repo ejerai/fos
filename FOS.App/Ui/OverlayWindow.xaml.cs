@@ -8,6 +8,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using FOS.Core;
 
 namespace FOS.App;
 
@@ -59,6 +60,9 @@ public partial class OverlayWindow : Window
     private string _formatText = "FOS";
     private double _reach = RingRadius + 48;
 
+    // the App tells which style the person picked in Settings
+    public Func<string>? StyleProvider { get; set; }
+
     // sends the index of the clicked ball
     public event Action<int>? ItemClicked;
 
@@ -76,33 +80,14 @@ public partial class OverlayWindow : Window
         SetWindowLong(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW);
     }
 
-    private static System.Windows.Media.Color Rgb(byte r, byte g, byte b) =>
-        System.Windows.Media.Color.FromRgb(r, g, b);
+    private static System.Windows.Media.Color Rgb(byte r, byte g, byte b) => RadialVisuals.Rgb(r, g, b);
 
-    private static System.Windows.Media.Color Argb(byte a, byte r, byte g, byte b) =>
-        System.Windows.Media.Color.FromArgb(a, r, g, b);
-
-    private static System.Windows.Media.Color Mix(System.Windows.Media.Color a, System.Windows.Media.Color b, double t) =>
-        System.Windows.Media.Color.FromRgb(
-            (byte)(a.R + (b.R - a.R) * t),
-            (byte)(a.G + (b.G - a.G) * t),
-            (byte)(a.B + (b.B - a.B) * t));
+    private static System.Windows.Media.Color Argb(byte a, byte r, byte g, byte b) => RadialVisuals.Argb(a, r, g, b);
 
     private static void Place(UIElement element, double left, double top)
     {
         Canvas.SetLeft(element, left);
         Canvas.SetTop(element, top);
-    }
-
-    // one color per kind of action, same palette as the logo
-    private static System.Windows.Media.Color AccentFor(string label)
-    {
-        if (label == "Compress") return Rgb(0x1E, 0x9E, 0x5A);
-        if (label.StartsWith("To ")) return Rgb(0x2F, 0x6B, 0xE0);
-        if (label is "Images to PDF" or "Merge PDF" or "Split Pages" or "Extract Pages") return Rgb(0xE5, 0x48, 0x3B);
-        if (label == "Clean Metadata") return Rgb(0x8B, 0x5C, 0xF6);
-        if (label == "Watermark") return Rgb(0xF5, 0xA5, 0x24);
-        return Rgb(0x6B, 0x6B, 0x7A);
     }
 
     // always visible: orbit ring and the glass circle in the middle
@@ -218,21 +203,6 @@ public partial class OverlayWindow : Window
         return (RingRadius, ball);
     }
 
-    private static bool NeedsDarkText(System.Windows.Media.Color c) =>
-        (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255 > 0.6;
-
-    // shrinks the font until the label fits inside the ball
-    private static void FitText(TextBlock text, double maxWidth, double maxHeight)
-    {
-        for (double size = 12.5; size >= 9; size -= 0.5)
-        {
-            text.FontSize = size;
-            text.Measure(new System.Windows.Size(maxWidth, double.PositiveInfinity));
-
-            if (text.DesiredSize.Height <= maxHeight && text.DesiredSize.Width <= maxWidth + 0.5) return;
-        }
-    }
-
     // replaces the balls around the center for the available actions
     public void SetItems(IReadOnlyList<string> labels)
     {
@@ -241,94 +211,30 @@ public partial class OverlayWindow : Window
 
         SetCenter(_formatText);
 
+        var style = StyleProvider?.Invoke() ?? RadialStyles.Balls;
         var (ringRadius, ballSize) = Layout(labels.Count);
         _reach = ringRadius + ballSize / 2 + 8;
         double c = Size / 2;
 
         for (int i = 0; i < labels.Count; i++)
         {
-            string label = labels[i];
-            var accent = AccentFor(label);
-            bool darkText = NeedsDarkText(accent);
-            var scale = new ScaleTransform(0.5, 0.5);
-
-            var body = new Ellipse
-            {
-                Fill = new RadialGradientBrush
-                {
-                    GradientOrigin = new System.Windows.Point(0.35, 0.28),
-                    Center = new System.Windows.Point(0.5, 0.5),
-                    RadiusX = 0.75,
-                    RadiusY = 0.75,
-                    GradientStops =
-                    {
-                        new GradientStop(Mix(accent, Colors.White, 0.38), 0),
-                        new GradientStop(accent, 0.55),
-                        new GradientStop(Mix(accent, Colors.Black, 0.22), 1)
-                    }
-                },
-                Stroke = new SolidColorBrush(Argb(0x55, 255, 255, 255)),
-                StrokeThickness = 1,
-                Effect = NormalShadow()
-            };
-
-            var shine = new Ellipse
-            {
-                Width = ballSize * 0.58,
-                Height = ballSize * 0.34,
-                Margin = new Thickness(0, 4, 0, 0),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = System.Windows.VerticalAlignment.Top,
-                IsHitTestVisible = false,
-                Fill = new LinearGradientBrush(Argb(0x90, 255, 255, 255), Argb(0x00, 255, 255, 255), 90)
-            };
-
-            var text = new TextBlock
-            {
-                Text = label,
-                FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(darkText ? Rgb(0x1C, 0x1C, 0x1E) : Colors.White),
-                TextAlignment = TextAlignment.Center,
-                TextWrapping = TextWrapping.Wrap,
-                MaxWidth = ballSize - 16,
-                IsHitTestVisible = false,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center
-            };
-            if (!darkText)
-                text.Effect = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Opacity = 0.35, Color = Colors.Black };
-
-            var ball = new Grid
-            {
-                Width = ballSize,
-                Height = ballSize,
-                Opacity = 0,
-                Cursor = System.Windows.Input.Cursors.Hand,
-                RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
-                RenderTransform = scale
-            };
-            ball.Children.Add(body);
-            ball.Children.Add(shine);
-            ball.Children.Add(text);
+            var visual = RadialVisuals.Create(style, labels[i], RadialVisuals.AccentFor(labels[i]), ballSize);
+            var ball = visual.Root;
+            ball.Opacity = 0;
 
             int index = i;
             bool pressed = false;
 
-            ball.MouseEnter += (_, _) =>
-            {
-                body.Effect = Glow(accent);
-                Grow(scale, 1.12);
-            };
+            ball.MouseEnter += (_, _) => visual.SetHover(true);
             ball.MouseLeave += (_, _) =>
             {
                 pressed = false;
-                body.Effect = NormalShadow();
-                Grow(scale, 1.0);
+                visual.SetHover(false);
             };
             ball.MouseLeftButtonDown += (_, _) =>
             {
                 pressed = true;
-                Grow(scale, 0.95);
+                visual.SetPressed(true);
             };
             ball.MouseLeftButtonUp += (_, _) =>
             {
@@ -346,7 +252,7 @@ public partial class OverlayWindow : Window
             _balls.Add(ball);
 
             // measured once the ball is in the window, so the Inter font is used
-            FitText(text, ballSize - 16, ballSize * 0.62);
+            RadialVisuals.FitText(visual.Text, ballSize - 16, ballSize * 0.62);
 
             // pop in one by one
             var delay = TimeSpan.FromMilliseconds(30 * i);
@@ -355,24 +261,11 @@ public partial class OverlayWindow : Window
                 BeginTime = delay,
                 EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.6 }
             };
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+            visual.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+            visual.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
             ball.BeginAnimation(OpacityProperty,
                 new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)) { BeginTime = delay });
         }
-    }
-
-    private static DropShadowEffect NormalShadow() =>
-        new() { BlurRadius = 10, ShadowDepth = 3, Opacity = 0.35, Color = Colors.Black };
-
-    private static DropShadowEffect Glow(System.Windows.Media.Color accent) =>
-        new() { BlurRadius = 20, ShadowDepth = 0, Opacity = 0.85, Color = accent };
-
-    private static void Grow(ScaleTransform scale, double to)
-    {
-        var animation = new DoubleAnimation(to, TimeSpan.FromMilliseconds(110));
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
     }
 
     // the center shows the file type or the number of files
