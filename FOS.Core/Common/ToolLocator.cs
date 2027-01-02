@@ -4,13 +4,14 @@ public static class ToolLocator
 {
     public const string FfmpegHint = "ffmpeg not found. Install it with: winget install Gyan.FFmpeg";
 
-    // ffmpeg next to the app, then on PATH, then the winget shim
+    // ffmpeg in the app's tools folder, in the user's FOS tools folder, on PATH, or the winget shim
     public static string? FindFfmpeg()
     {
         var name = OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg";
         var candidates = new List<string>
         {
             Path.Combine(AppContext.BaseDirectory, "tools", name),
+            Path.Combine(VideoTools.ToolsFolder, name),
             Path.Combine(AppContext.BaseDirectory, name)
         };
 
